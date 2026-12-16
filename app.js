@@ -1221,6 +1221,27 @@ async function routeUser() {
   await loadAllPlans();
 }
 
+let googleResumeListenerAttached = false;
+
+function attachGoogleResumeCheck() {
+  if (googleResumeListenerAttached) return;
+  googleResumeListenerAttached = true;
+
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState !== "visible") return;
+    const welcomeScreen = document.getElementById("welcome-screen");
+    const isOnWelcome = welcomeScreen && !welcomeScreen.classList.contains("hidden");
+    if (isOnWelcome && pb.authStore.isValid) {
+      try {
+        await window.Capacitor?.Plugins?.Browser?.close?.();
+      } catch (_) {}
+      await routeUser();
+    }
+  });
+}
+
+attachGoogleResumeCheck();
+
 document.getElementById("btn-start-google").addEventListener("click", async () => {
   const welcomeError = document.getElementById("welcome-error");
   welcomeError.textContent = "";
@@ -1250,8 +1271,17 @@ document.getElementById("btn-start-google").addEventListener("click", async () =
       });
     }
 
-    await routeUser();
+    if (pb.authStore.isValid) {
+      await routeUser();
+    }
   } catch (err) {
+    if (pb.authStore.isValid) {
+      try {
+        await window.Capacitor?.Plugins?.Browser?.close?.();
+      } catch (_) {}
+      await routeUser();
+      return;
+    }
     welcomeError.textContent = "No se pudo iniciar sesión con Google.";
     console.error(err);
   }
