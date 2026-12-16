@@ -1061,19 +1061,6 @@ document.getElementById("btn-start-google").addEventListener("click", async () =
   }
 });
 
-    if (window.Capacitor?.Plugins?.Browser) {
-      try {
-        await window.Capacitor.Plugins.Browser.close();
-      } catch (_) {}
-    }
-
-    await routeUser();
-  } catch (err) {
-    welcomeError.textContent = "No se pudo iniciar sesión con Google.";
-    console.error(err);
-  }
-});
-
 document.getElementById("profile-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const profileError = document.getElementById("profile-error");
