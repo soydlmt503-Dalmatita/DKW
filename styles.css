@@ -114,11 +114,11 @@ select.allow-select {
   background: var(--wt-header);
 }
 
-/* Oculta topbar y tabbar cuando el chat está en pantalla completa */
+/* Solo oculta topbar y tabbar cuando la clase de chat abierto está activa */
+body.chat-open .wt-topbar,
+body.chat-open .wt-tabbar,
 .wt-shell.chat-fullscreen-active .wt-topbar,
-.wt-shell.chat-fullscreen-active .wt-tabbar,
-.wt-shell:has(.wt-chat-fullscreen) .wt-topbar,
-.wt-shell:has(.wt-chat-fullscreen) .wt-tabbar {
+.wt-shell.chat-fullscreen-active .wt-tabbar {
   display: none !important;
 }
 
@@ -507,7 +507,7 @@ select.allow-select {
   border-radius: 999px;
 }
 
-/* TARJETAS */
+/* TARJETAS Y CARRUSEL DE PLANES */
 .wt-card {
   background: var(--wt-card);
   border: 1px solid var(--wt-line);
@@ -516,6 +516,8 @@ select.allow-select {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  width: 100%;
+  min-width: 0;
 }
 
 .wt-card-head {
@@ -536,6 +538,44 @@ select.allow-select {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 10px;
+}
+
+.wt-plans-carousel,
+.wt-carousel,
+.wt-slider,
+.wt-plans-track,
+.wt-swipe-track {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  overflow-y: visible;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  gap: 12px;
+  width: 100%;
+  scrollbar-width: none;
+}
+
+.wt-plans-carousel::-webkit-scrollbar,
+.wt-carousel::-webkit-scrollbar,
+.wt-slider::-webkit-scrollbar,
+.wt-plans-track::-webkit-scrollbar,
+.wt-swipe-track::-webkit-scrollbar {
+  display: none;
+}
+
+.wt-plans-carousel > *,
+.wt-carousel > *,
+.wt-slider > *,
+.wt-plans-track > *,
+.wt-swipe-track > * {
+  flex: 0 0 100% !important;
+  width: 100% !important;
+  min-width: 100% !important;
+  max-width: 100% !important;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 /* BOTONES */
