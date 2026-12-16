@@ -1202,22 +1202,27 @@ function formatPlanCardHTML(plan) {
         <div class="wt-author-trigger" onclick="openMemberProfileModal('${escapeHTML(plan.owner || "")}')">
           ${renderAvatarHTML(owner, rawHandle, "wt-avatar-sm")}
           <strong>@${escapeHTML(rawHandle)}${agePart}</strong>
-        </div>
-        <span class="wt-muted">${escapeHTML(plan.category || "Plan")} · ${chem}%</span>
-      </div>
-      <div style="font-size:0.98rem;font-weight:700;">${escapeHTML(plan.title)}</div>
-      <p style="font-size:0.88rem;line-height:1.38;">${escapeHTML(plan.description)}</p>
-      <div class="wt-muted">📍 ${escapeHTML(placeLabel)}${publishedHour ? ` · Publicado ${escapeHTML(publishedHour)}` : ""}</div>
-      <div class="wt-card-actions">
-        ${
-          isMine
-            ? `<button type="button" class="wt-mini-btn" onclick="deleteMyPlan('${plan.id}')">Borrar</button>`
-            : `<button type="button" class="wt-btn-pri" onclick="startChatFromPlan('${plan.id}', '${plan.owner}', '${escapeHTML(plan.title)}')">Chatear</button>`
-        }
-        <button type="button" class="wt-mini-btn" onclick="openForwardForPlan('${plan.id}')">↪ Enviar a...</button>
-        <button type="button" class="wt-mini-btn" onclick="onToggleSavePlan('${plan.id}')">${isSaved ? "Guardado" : "Guardar"}</button>
-      </div>
-    </article>
+      <article class="wt-card">
+  <div class="wt-card-head">
+    <div class="wt-author-trigger" onclick="openMemberProfileModal('${escapeHTML(plan.owner || "")}')">
+      ${renderAvatarHTML(owner, rawHandle, "wt-avatar-sm")}
+      <strong>@${escapeHTML(rawHandle)}${agePart}</strong>
+    </div>
+    <span class="wt-muted">${escapeHTML(plan.category || "Plan")} · ${chem}%</span>
+  </div>
+  <div style="font-size:0.98rem;font-weight:700;">${escapeHTML(plan.title)}</div>
+  <p style="font-size:0.88rem;line-height:1.38;">${escapeHTML(plan.description)}</p>
+  <div class="wt-muted">📍 ${escapeHTML(placeLabel)}${publishedHour ? ` · Publicado ${escapeHTML(publishedHour)}` : ""}</div>
+  <div class="wt-card-actions">
+    ${
+      isMine
+        ? `<button type="button" class="wt-mini-btn" onclick="deleteMyPlan('${plan.id}')">Borrar</button>`
+        : `<button type="button" class="wt-btn-pri" onclick="startChatFromPlan('${plan.id}', '${plan.owner}', '${escapeHTML(plan.title)}', this)">Chatear</button>`
+    }
+    <button type="button" class="wt-mini-btn" onclick="openForwardForPlan('${plan.id}')">Enviar a...</button>
+    <button type="button" class="wt-mini-btn" onclick="onToggleSavePlan('${plan.id}')">${isSaved ? "Guardado" : "Guardar"}</button>
+  </div>
+</article>
   `;
 }
 
