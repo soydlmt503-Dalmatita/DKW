@@ -1028,7 +1028,23 @@ document.getElementById("btn-start-google").addEventListener("click", async () =
   const welcomeError = document.getElementById("welcome-error");
   welcomeError.textContent = "";
   try {
-    await pb.collection("members").authWithOAuth2({ provider: "google" });
+    await pb.collection("members").authWithOAuth2({
+      provider: "google",
+      urlCallback: async (url) => {
+        if (window.Capacitor?.Plugins?.Browser) {
+          await window.Capacitor.Plugins.Browser.open({ url });
+        } else {
+          window.open(url, "_blank");
+        }
+      }
+    });
+
+    if (window.Capacitor?.Plugins?.Browser) {
+      try {
+        await window.Capacitor.Plugins.Browser.close();
+      } catch (_) {}
+    }
+
     await routeUser();
   } catch (err) {
     welcomeError.textContent = "No se pudo iniciar sesión con Google.";
