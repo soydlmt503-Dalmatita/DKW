@@ -1,0 +1,9 @@
+{
+  "appId": "com.dalmataklan.world",
+  "appName": "DalmataklanWorld",
+  "webDir": "dist",
+  "server": {
+    "url": "https://dalmataklanworld.site",
+    "cleartext": false
+  }
+}

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111b21" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>DKW - Comunidad, Torneos, Blogs, Aplicaciones, Apps, Citas, Amigos y Archivos | Dalmataklanworld</title>
+  <meta name="description" content="Dalmataklanworld es una compañía que abarca todo lo relacionado con el entretenimiento, la diversión y la creatividad." />
+  <meta name="keywords" content="Dalmataklanworld, DKW, Comunidad, Torneos, Blogs, Aplicaciones, Apps, Citas y Archivos" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "DKW - Dalmataklanworld",
+    "url": "https://dalmataklanworld.site/",
+    "description": "Dalmataklanworld es una compañía que abarca todo lo relacionado con el entretenimiento, la diversión la mensajería y la creatividad.",
+    "publisher": {
+      "@type": "Organization",
+      "name": "DKW",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://dalmataklanworld.site/icon-192.png"
+      }
+    }
+  }
+  </script>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="dkw-no-select wt-ios-theme">
+  <div id="dkw-viewport" class="wt-shell">
+
+    <!-- CABECERA SUPERIOR -->
+    <header id="wt-topbar" class="wt-topbar hidden">
+      <div class="wt-top-left">
+        <div id="wt-brand-title" class="wt-title" title="Ir a Chats">DKW</div>
+      </div>
+      <div class="wt-top-actions">
+        <button id="btn-install-app" type="button" class="wt-install-pill hidden" title="Instalar aplicación">⬇ Instalar</button>
+        <button id="btn-top-dm" type="button" class="wt-icon-btn" title="Chats">
+          💬
+          <span id="unread-badge" class="wt-badge hidden">0</span>
+        </button>
+        <button id="btn-top-more" type="button" class="wt-icon-btn" title="Más opciones">⋯</button>
+      </div>
+    </header>
+
+    <!-- MENÚ DESPLEGABLE -->
+    <div id="wt-more-sheet" class="wt-sheet hidden">
+      <div class="wt-sheet-head">
+        <strong>Menú DKW</strong>
+        <button id="btn-close-more" type="button" class="wt-x-btn">✕</button>
+      </div>
+      <div class="wt-sheet-grid">
+        <button type="button" class="wt-sheet-item" data-go="missions">⚡ Retos y Rompehielos</button>
+        <button type="button" class="wt-sheet-item" data-go="trends">📡 Radar y Tendencias</button>
+        <button type="button" class="wt-sheet-item" data-go="roulette">🔮 Ruleta y Oráculo</button>
+        <button type="button" class="wt-sheet-item" data-go="myPlans">📌 Guardados y Mis Planes</button>
+        <button type="button" class="wt-sheet-item" data-go="ecosystem">🌌 Ecosistema DKW</button>
+        <button type="button" class="wt-sheet-item" data-go="rules">🛡️ Normas +18</button>
+        <button type="button" class="wt-sheet-item danger" id="btn-logout">🚪 Cerrar sesión</button>
+      </div>
+    </div>
+
+    <!-- MODAL REENVIAR / ENVIAR A VARIOS CHATS -->
+    <div id="wt-forward-modal" class="wt-modal-backdrop hidden">
+      <div class="wt-modal-card">
+        <div class="wt-sheet-head">
+          <strong>Enviar a varios...</strong>
+          <button id="btn-close-forward-modal" type="button" class="wt-x-btn">✕</button>
+        </div>
+        <p id="wt-forward-preview" class="wt-muted"></p>
+        <input type="text" id="wt-forward-note" class="allow-select wt-input" placeholder="Añadir comentario..." />
+        <div id="wt-forward-targets" class="wt-targets-list"></div>
+        <div class="wt-modal-actions">
+          <button id="btn-forward-copy" type="button" class="wt-btn-sec">Copiar</button>
+          <button id="btn-confirm-forward" type="button" class="wt-btn-pri">Enviar</button>
+        </div>
+        <p id="wt-forward-status" class="wt-ok"></p>
+      </div>
+    </div>
+
+    <!-- MODAL VER PERFIL DE OTRO USUARIO AL PULSAR EN PLANES -->
+    <div id="wt-member-modal" class="wt-modal-backdrop hidden">
+      <div class="wt-modal-card">
+        <div class="wt-sheet-head">
+          <strong>Perfil del miembro</strong>
+          <button id="btn-close-member-modal" type="button" class="wt-x-btn">✕</button>
+        </div>
+        <div id="wt-member-modal-body" class="wt-card"></div>
+      </div>
+    </div>
+
+    <!-- PANTALLA 1: PORTADA -->
+    <section id="view-welcome" class="dkw-window wt-auth-box anim-enter">
+      <div class="wt-auth-card">
+        <div class="wt-logo-pill">DKW</div>
+        <h1>DalmataklanWorld</h1>
+        <p class="wt-muted">
+          Chats en tiempo real, planes, citas y comunidad +18.
+        </p>
+        <button id="btn-go-login-screen" type="button" class="wt-btn-pri full">
+          Continuar con Google
+        </button>
+        <button id="btn-go-rules-screen" type="button" class="wt-btn-sec full">
+          Normas de convivencia +18
+        </button>
+      </div>
+    </section>
+
+    <!-- PANTALLA 2: LOGIN GOOGLE -->
+    <section id="view-login" class="dkw-window wt-auth-box hidden">
+      <div class="wt-auth-card">
+        <div class="wt-logo-pill">DKW</div>
+        <h2>Iniciar sesión</h2>
+        <p class="wt-muted">Conecta tu cuenta de Google en <strong>dalmataklanworld.site</strong>.</p>
+        <button id="btn-start-google" type="button" class="wt-btn-pri full">
+          Entrar con Google
+        </button>
+        <button id="btn-back-welcome" type="button" class="wt-btn-sec full">
+          ← Atrás
+        </button>
+        <p id="welcome-error" class="wt-err"></p>
+      </div>
+    </section>
+
+    <!-- PANTALLA 3: NORMAS +18 -->
+    <section id="view-rules" class="dkw-window wt-auth-box hidden">
+      <div class="wt-auth-card">
+        <h2>Normas +18</h2>
+        <ul class="wt-rules">
+          <li>Solo para mayores de 18 años.</li>
+          <li>Respeto en chats, planes y citas.</li>
+          <li>Encuentros en sitios públicos y cuidado de tus datos.</li>
+        </ul>
+        <button id="btn-rules-to-login" type="button" class="wt-btn-pri full">Ir a iniciar sesión</button>
+        <button id="btn-rules-to-welcome" type="button" class="wt-btn-sec full">← Inicio</button>
+      </div>
+    </section>
+
+    <!-- PANTALLA 4: PERFIL OBLIGATORIO (+18) -->
+    <section id="view-profile" class="dkw-window wt-page hidden">
+      <div class="wt-sec-head">
+        <h2>Tu perfil (+18)</h2>
+      </div>
+      <form id="profile-form" class="wt-form">
+        <div class="wt-two-col">
+          <label>Nombre
+            <input type="text" id="prof-name" class="allow-select wt-input" required />
+          </label>
+          <label>Apellido
+            <input type="text" id="prof-lastname" class="allow-select wt-input" required />
+          </label>
+        </div>
+        <div class="wt-two-col">
+          <label>Usuario (@)
+            <input type="text" id="prof-username" class="allow-select wt-input" required />
+          </label>
+          <label>Edad (+18)
+            <input type="number" id="prof-age" class="allow-select wt-input" min="18" max="120" required />
+          </label>
+        </div>
+        <label>País
+          <input type="text" id="prof-country" class="allow-select wt-input" placeholder="Ej. El Salvador" required />
+        </label>
+        <label class="wt-check">
+          <input type="checkbox" id="prof-over18" class="allow-select" required />
+          <span>Confirmo que soy mayor de 18 años y acepto las normas de DKW</span>
+        </label>
+        <button type="submit" class="wt-btn-pri full">Guardar perfil</button>
+      </form>
+      <p id="profile-error" class="wt-err"></p>
+    </section>
+
+    <!-- PANTALLA 5: BANDEJA DE CHATS PRINCIPAL -->
+    <section id="view-messages" class="dkw-window wt-page hidden">
+      <div class="wt-search-row">
+        <input type="search" id="chat-search-input" class="allow-select wt-search" placeholder="Buscar chat o @usuario..." />
+        <button id="btn-refresh-chats" type="button" class="wt-mini-btn">↻</button>
+      </div>
+      <div id="chat-inbox-action-sheet" class="wt-inline-box hidden"></div>
+      <div id="chats-list" class="wt-chat-list"></div>
+    </section>
+
+    <!-- PANTALLA 6: SALA DE CHAT EN PANTALLA COMPLETA -->
+    <section id="view-chat-room" class="dkw-window wt-chat-fullscreen hidden">
+      <div class="wt-chat-bar">
+        <button id="btn-back-chats" type="button" class="wt-back-link">‹ Chats</button>
+        <div class="wt-chat-peer">
+          <strong id="chat-room-title">@usuario</strong>
+          <div class="wt-status-line">
+            <span id="chat-realtime-tag" class="wt-online hidden">en línea</span>
+            <span id="chat-typing-indicator" class="wt-typing hidden"></span>
+          </div>
+          <small id="chat-room-plan" class="wt-muted wt-ellipsis"></small>
+        </div>
+        <button id="btn-chat-options" type="button" class="wt-mini-btn">⋯</button>
+      </div>
+
+      <div id="chat-options-drawer" class="wt-inline-box hidden">
+        <div class="wt-sheet-grid">
+          <button type="button" class="wt-sheet-item" id="opt-propose-date">💘 Proponer cita</button>
+          <button type="button" class="wt-sheet-item" id="opt-random-challenge">🎲 Reto rápido</button>
+          <button type="button" class="wt-sheet-item" id="opt-oracle-msg">🔮 Oráculo</button>
+          <button type="button" class="wt-sheet-item" id="opt-ask-plan">📍 Preguntar lugar</button>
+          <button type="button" class="wt-sheet-item" id="opt-clear-local-view">🧹 Actualizar vista</button>
+          <button type="button" class="wt-sheet-item danger" id="opt-hide-chat">🙈 Ocultar chat</button>
+          <button type="button" class="wt-sheet-item" id="opt-close-menu">Cerrar</button>
+        </div>
+      </div>
+
+      <div id="msg-action-bar" class="wt-inline-box hidden"></div>
+      <div id="msg-action-bar" class="wt-sheet" hidden></div>
+
+      <div id="reply-preview-banner" class="wt-reply-bar hidden">
+        <span id="reply-preview-text"></span>
+        <button type="button" id="btn-cancel-reply" class="wt-x-btn">✕</button>
+      </div>
+
+      <div id="icebreakers-bar" class="wt-chips">
+        <button type="button" class="wt-chip" data-ice="¡Hola! ¿Cómo vas? ¿Coordinamos el plan?">👋 Saludar</button>
+        <button type="button" class="wt-chip" data-ice="¿A qué hora te queda bien?">🗓️ Hora</button>
+        <button type="button" class="wt-chip" data-ice="¿Un café o platicar tranquilos?">☕ Café</button>
+      </div>
+
+      <div id="chat-messages" class="wt-stream-full"></div>
+
+      <form id="chat-send-form" class="wt-composer">
+        <input type="text" id="chat-input" class="allow-select" maxlength="500" placeholder="Escribe un mensaje..." required autocomplete="off" />
+        <button type="submit" id="chat-send-btn" class="wt-send-circle" title="Enviar">➤</button>
+      </form>
+    </section>
+
+    <!-- PANTALLA 7: PLANES DE LA COMUNIDAD -->
+    <section id="view-plans" class="dkw-window wt-page hidden">
+      <div class="wt-search-row">
+        <input type="search" id="plan-search" class="allow-select wt-search" placeholder="Buscar plan, lugar o @usuario..." />
+        <button id="btn-refresh-plans" type="button" class="wt-mini-btn">↻</button>
+      </div>
+
+      <div id="category-chips" class="wt-chips">
+        <button type="button" class="wt-chip active" data-category="Todos">Todos</button>
+        <button type="button" class="wt-chip" data-category="Café y charla">Café y charla</button>
+        <button type="button" class="wt-chip" data-category="Gaming">Gaming</button>
+        <button type="button" class="wt-chip" data-category="Salir">Salir</button>
+        <button type="button" class="wt-chip" data-category="Amigos">Amigos</button>
+      </div>
+
+      <div id="plans-list" class="wt-list"></div>
+      <p id="plans-error" class="wt-err"></p>
+    </section>
+
+    <!-- PANTALLA 8: CITAS Y DUELO -->
+    <section id="view-discover" class="dkw-window wt-page hidden">
+      <div class="wt-sec-head">
+        <h2>Citas y Planes</h2>
+        <div class="wt-row-gap">
+          <button id="btn-toggle-duel-mode" type="button" class="wt-mini-btn">Duelo</button>
+          <button id="btn-discover-back-plans" type="button" class="wt-mini-btn">Planes</button>
+        </div>
+      </div>
+
+      <div id="discover-mood-chips" class="wt-chips">
+        <button type="button" class="wt-chip active" data-mood="Todos">Todo</button>
+        <button type="button" class="wt-chip" data-mood="Café y charla">Café y charla</button>
+        <button type="button" class="wt-chip" data-mood="Salir">Salir</button>
+        <button type="button" class="wt-chip" data-mood="Gaming">Gaming</button>
+        <button type="button" class="wt-chip" data-mood="Amigos">Amigos</button>
+      </div>
+
+      <div id="discover-stage"></div>
+    </section>
+
+    <!-- PANTALLA 9: CREAR PLAN (SIN BARRA DE FECHA/HORA) -->
+    <section id="view-create-plan" class="dkw-window wt-page hidden">
+      <div class="wt-sec-head">
+        <h2>Nuevo plan</h2>
+      </div>
+
+      <div class="wt-chips">
+        <button type="button" class="wt-chip preset-chip" data-preset="cafe">☕ Café</button>
+        <button type="button" class="wt-chip preset-chip" data-preset="cita">💘 Cita</button>
+        <button type="button" class="wt-chip preset-chip" data-preset="gaming">🎮 Gaming</button>
+        <button type="button" class="wt-chip preset-chip" data-preset="salir">🎉 Salir</button>
+      </div>
+
+      <form id="create-plan-form" class="wt-form">
+        <label>Título
+          <input type="text" id="plan-title" class="allow-select wt-input" placeholder="Ej. Café y charla tranquila" required />
+        </label>
+        <label>Categoría
+          <select id="plan-category" class="allow-select wt-input">
+            <option value="Café y charla">Café y charla</option>
+            <option value="Gaming">Gaming</option>
+            <option value="Salir">Salir</option>
+            <option value="Amigos">Amigos</option>
+          </select>
+        </label>
+        <label>Descripción
+          <textarea id="plan-description" class="allow-select wt-input" rows="3" placeholder="Detalles del plan..." required></textarea>
+        </label>
+        <label>Lugar / Ciudad
+          <input type="text" id="plan-place" class="allow-select wt-input" placeholder="Ej. San Salvador" required />
+        </label>
+        <button type="submit" class="wt-btn-pri full">Publicar plan</button>
+      </form>
+      <p id="create-plan-msg" class="wt-err"></p>
+    </section>
+
+    <!-- PANTALLA 10: PERFIL Y AJUSTES MEJORADO -->
+    <section id="view-my-profile" class="dkw-window wt-page hidden">
+      <div class="wt-sec-head">
+        <h2>Perfil</h2>
+        <button id="btn-edit-profile-open" type="button" class="wt-mini-btn">Editar datos</button>
+      </div>
+
+      <div id="profile-showcase" class="wt-card"></div>
+
+      <div class="wt-card">
+        <strong>Foto de perfil (tamaño ligero)</strong>
+        <span class="wt-muted">Se comprime automáticamente para ocupar muy poco espacio.</span>
+        <div class="wt-row-gap" style="margin-top:6px;">
+          <input type="file" id="avatar-file-input" accept="image/*" class="allow-select wt-input" />
+          <button type="button" id="btn-remove-avatar" class="wt-btn-sec">Quitar</button>
+        </div>
+        <p id="avatar-status" class="wt-ok"></p>
+      </div>
+
+      <div class="wt-form">
+        <label>Estado o nota
+          <input type="text" id="local-bio-input" class="allow-select wt-input" maxlength="120" placeholder="Ej. Disponible para café o partidas..." />
+        </label>
+        <button type="button" id="btn-save-local-bio" class="wt-btn-sec full">Guardar estado</button>
+        <p id="bio-save-status" class="wt-ok"></p>
+      </div>
+    </section>
+
+    <!-- SECCIONES DEL MENÚ ⋯ -->
+    <section id="view-missions" class="dkw-window wt-page hidden">
+      <div class="wt-sec-head">
+        <h2>Retos y Rompehielos</h2>
+        <button id="btn-new-mission-pack" type="button" class="wt-mini-btn">Rotar</button>
+      </div>
+      <div id="missions-list" class="wt-list"></div>
+    </section>
+
+    <section id="view-trends" class="dkw-window wt-page hidden">
+      <div class="wt-sec-head">
+        <h2>Radar</h2>
+        <button id="btn-trends-refresh" type="button" class="wt-mini-btn">↻</button>
+      </div>
+      <div id="trends-country-chips" class="wt-chips"></div>
+      <div id="trends-list" class="wt-list"></div>
+    </section>
+
+    <section id="view-roulette" class="dkw-window wt-page hidden">
+      <div class="wt-sec-head">
+        <h2>Ruleta y Oráculo</h2>
+        <button id="btn-roulette-go-create" type="button" class="wt-mini-btn">Usar idea</button>
+      </div>
+      <div class="wt-roulette-box">
+        <div id="roulette-wheel" class="wt-wheel">
+          <div id="roulette-center-badge">DKW</div>
+        </div>
+        <div id="roulette-result" class="wt-card">
+          <h3>Gira para sacar un plan o reto</h3>
+          <p class="wt-muted">Elige una opción abajo.</p>
+        </div>
+        <div class="wt-row-wrap">
+          <button type="button" id="btn-spin-idea" class="wt-btn-pri">Idea</button>
+          <button type="button" id="btn-spin-real-plan" class="wt-btn-sec">Sortear plan</button>
+          <button type="button" id="btn-spin-oracle" class="wt-btn-sec">Oráculo</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-my-plans" class="dkw-window wt-page hidden">
+      <div class="wt-sec-head">
+        <h2>Guardados y Mis Planes</h2>
+        <button id="btn-myplans-create" type="button" class="wt-mini-btn">+ Nuevo</button>
+      </div>
+      <div id="myplans-subtabs" class="wt-chips">
+        <button type="button" class="wt-chip active" data-sub="created">Mis planes</button>
+        <button type="button" class="wt-chip" data-sub="saved">Guardados</button>
+        <button type="button" class="wt-chip" data-sub="hidden_chats">Ocultos</button>
+      </div>
+      <div id="my-plans-container" class="wt-list"></div>
+    </section>
+
+    <section id="view-ecosystem" class="dkw-window wt-page hidden">
+      <div class="wt-sec-head">
+        <h2>Ecosistema DKW</h2>
+      </div>
+      <div id="eco-tabs" class="wt-chips">
+        <button type="button" class="wt-chip active" data-eco="tournaments">Torneos</button>
+        <button type="button" class="wt-chip" data-eco="blogs">Blogs</button>
+        <button type="button" class="wt-chip" data-eco="apps">Apps &amp; Archivos</button>
+      </div>
+      <div id="eco-content" class="wt-list"></div>
+    </section>
+
+    <!-- TABBAR INFERIOR -->
+    <nav id="bottom-dock" class="wt-tabbar hidden" aria-label="Navegación principal">
+      <button id="nav-messages" type="button" class="wt-tab active">💬<span>Chats</span></button>
+      <button id="nav-plans" type="button" class="wt-tab">📋<span>Planes</span></button>
+      <button id="nav-discover" type="button" class="wt-tab">💘<span>Citas</span></button>
+      <button id="nav-create" type="button" class="wt-tab">✚<span>Crear</span></button>
+      <button id="nav-profile" type="button" class="wt-tab">⚙️<span>Perfil</span></button>
+    </nav>
+
+    <div id="session-strip" class="wt-session-bar hidden">
+      <span id="user-badge"></span>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/pocketbase@0.21.5/dist/pocketbase.umd.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
