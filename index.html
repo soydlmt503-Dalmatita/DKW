@@ -174,13 +174,24 @@
       <p id="profile-error" class="wt-err"></p>
     </section>
 
-    <!-- PANTALLA 5: BANDEJA DE CHATS PRINCIPAL -->
+    <!-- PANTALLA 5: BANDEJA DE CHATS PRINCIPAL + APARTADO ARCHIVADOS -->
     <section id="view-messages" class="dkw-window wt-page hidden">
       <div class="wt-search-row">
         <input type="search" id="chat-search-input" class="allow-select wt-search" placeholder="Buscar chat o @usuario..." />
         <button id="btn-refresh-chats" type="button" class="wt-mini-btn">↻</button>
       </div>
-      <div id="chat-inbox-action-sheet" class="wt-inline-box hidden"></div>
+
+      <!-- Barra de entrada/salida al apartado de Chats Archivados -->
+      <div id="archived-chats-bar" class="wt-archived-entry hidden">
+        <button id="btn-toggle-archived-view" type="button" class="wt-archived-btn">
+          <span>📥 Chats archivados</span>
+          <span id="archived-chats-count" class="wt-unread-pill">0</span>
+        </button>
+      </div>
+
+      <!-- Menú contextual tipo Telegram al mantener pulsado un chat -->
+      <div id="chat-inbox-action-sheet" class="wt-modal-backdrop hidden"></div>
+
       <div id="chats-list" class="wt-chat-list"></div>
     </section>
 
@@ -212,7 +223,6 @@
       </div>
 
       <div id="msg-action-bar" class="wt-inline-box hidden"></div>
-      <div id="msg-action-bar" class="wt-sheet" hidden></div>
 
       <div id="reply-preview-banner" class="wt-reply-bar hidden">
         <span id="reply-preview-text"></span>
@@ -384,7 +394,7 @@
       <div id="myplans-subtabs" class="wt-chips">
         <button type="button" class="wt-chip active" data-sub="created">Mis planes</button>
         <button type="button" class="wt-chip" data-sub="saved">Guardados</button>
-        <button type="button" class="wt-chip" data-sub="hidden_chats">Ocultos</button>
+        <button type="button" class="wt-chip" data-sub="hidden_chats">Ocultos / Archivados</button>
       </div>
       <div id="my-plans-container" class="wt-list"></div>
     </section>

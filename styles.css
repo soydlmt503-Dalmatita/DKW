@@ -241,7 +241,7 @@ body.chat-open .wt-tabbar,
   color: var(--wt-danger);
 }
 
-/* MODALES */
+/* MODALES Y MENÚ CONTEXTUAL TIPO TELEGRAM */
 .wt-modal-backdrop {
   position: fixed;
   inset: 0;
@@ -264,6 +264,50 @@ body.chat-open .wt-tabbar,
   gap: 10px;
   max-height: 85vh;
   overflow-y: auto;
+}
+
+.wt-ctx-menu-card {
+  width: 100%;
+  max-width: 340px;
+  background: var(--wt-header);
+  border: 1px solid var(--wt-line);
+  border-radius: 18px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: wtSlideIn 0.16s ease both;
+}
+
+.wt-ctx-header {
+  padding: 4px 8px 8px;
+  border-bottom: 1px solid var(--wt-line);
+  margin-bottom: 2px;
+}
+
+.wt-ctx-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 11px;
+  border: none;
+  background: var(--wt-card);
+  color: var(--wt-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.wt-ctx-item:active,
+.wt-ctx-item:hover {
+  background: var(--wt-card-2);
+}
+
+.wt-ctx-item.danger {
+  color: var(--wt-danger);
 }
 
 .wt-targets-list {
@@ -426,7 +470,32 @@ body.chat-open .wt-tabbar,
   border-color: var(--wt-accent);
 }
 
-/* LISTA DE CHATS */
+/* APARTADO CHATS ARCHIVADOS TIPO TELEGRAM */
+.wt-archived-entry {
+  width: 100%;
+}
+
+.wt-archived-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--wt-card);
+  border: 1px solid var(--wt-line);
+  color: var(--wt-text);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wt-archived-btn.is-open {
+  border-color: var(--wt-tg);
+  background: var(--wt-card-2);
+}
+
+/* LISTA DE CHATS Y PLANES (DISEÑO VERTICAL ORIGINAL) */
 .wt-chat-list,
 .wt-list {
   display: flex;
@@ -443,10 +512,16 @@ body.chat-open .wt-tabbar,
   background: var(--wt-card);
   border: 1px solid var(--wt-line);
   cursor: pointer;
+  transition: background 0.15s ease, transform 0.12s ease;
 }
 
-.wt-chat-item:hover {
+.wt-chat-item:hover,
+.wt-chat-item:active {
   background: var(--wt-card-2);
+}
+
+.wt-chat-item.is-pinned {
+  border-left: 3px solid var(--wt-accent);
 }
 
 .wt-avatar {
@@ -507,7 +582,7 @@ body.chat-open .wt-tabbar,
   border-radius: 999px;
 }
 
-/* TARJETAS Y CARRUSEL DE PLANES */
+/* TARJETAS */
 .wt-card {
   background: var(--wt-card);
   border: 1px solid var(--wt-line);
@@ -516,8 +591,6 @@ body.chat-open .wt-tabbar,
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: 100%;
-  min-width: 0;
 }
 
 .wt-card-head {
@@ -538,44 +611,6 @@ body.chat-open .wt-tabbar,
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 10px;
-}
-
-.wt-plans-carousel,
-.wt-carousel,
-.wt-slider,
-.wt-plans-track,
-.wt-swipe-track {
-  display: flex !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
-  overflow-x: auto !important;
-  overflow-y: visible;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  gap: 12px;
-  width: 100%;
-  scrollbar-width: none;
-}
-
-.wt-plans-carousel::-webkit-scrollbar,
-.wt-carousel::-webkit-scrollbar,
-.wt-slider::-webkit-scrollbar,
-.wt-plans-track::-webkit-scrollbar,
-.wt-swipe-track::-webkit-scrollbar {
-  display: none;
-}
-
-.wt-plans-carousel > *,
-.wt-carousel > *,
-.wt-slider > *,
-.wt-plans-track > *,
-.wt-swipe-track > * {
-  flex: 0 0 100% !important;
-  width: 100% !important;
-  min-width: 100% !important;
-  max-width: 100% !important;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
 }
 
 /* BOTONES */

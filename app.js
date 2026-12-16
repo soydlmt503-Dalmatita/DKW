@@ -171,12 +171,46 @@ let selectedForwardTargets = new Set();
 let pbPrefsRecord = null;
 let savedPlanIdsPB = new Set();
 let hiddenChatIdsPB = new Set();
+let deletedChatIdsLocal = new Set();
+let pinnedChatIdsLocal = new Set();
+let viewingArchivedChats = false;
+let isStartingPlanChat = false;
+const recentPlanStarts = new Set();
+let longPressChatTimer = null;
+let ignoreNextChatClick = false;
 let statusNotePB = "";
 let avatarDataPB = "";
 
 function toArray(val) {
   if (!val) return [];
   return Array.isArray(val) ? val : [val];
+}
+
+function getLocalChatSetsKey(suffix) {
+  const me = pb.authStore.model?.id || "guest";
+  return `dkw_${suffix}_${me}`;
+}
+
+function loadLocalChatLists() {
+  try {
+    const pinned = JSON.parse(localStorage.getItem(getLocalChatSetsKey("pinned")) || "[]");
+    pinnedChatIdsLocal = new Set(Array.isArray(pinned) ? pinned : []);
+  } catch (_) {
+    pinnedChatIdsLocal = new Set();
+  }
+  try {
+    const deleted = JSON.parse(localStorage.getItem(getLocalChatSetsKey("deleted")) || "[]");
+    deletedChatIdsLocal = new Set(Array.isArray(deleted) ? deleted : []);
+  } catch (_) {
+    deletedChatIdsLocal = new Set();
+  }
+}
+
+function saveLocalChatLists() {
+  try {
+    localStorage.setItem(getLocalChatSetsKey("pinned"), JSON.stringify(Array.from(pinnedChatIdsLocal)));
+    localStorage.setItem(getLocalChatSetsKey("deleted"), JSON.stringify(Array.from(deletedChatIdsLocal)));
+  } catch (_) {}
 }
 
 function escapeHTML(str) {
@@ -280,6 +314,7 @@ async function syncUserPreferencesFromPB() {
   const me = pb.authStore.model?.id;
   if (!me) return;
 
+  loadLocalChatLists();
   statusNotePB = pb.authStore.model?.status_note || "";
   avatarDataPB = pb.authStore.model?.avatar_data || "";
   savedPlanIdsPB = new Set(
@@ -353,6 +388,8 @@ async function hideChatIdPB(convId) {
 async function unhideChatIdPB(convId) {
   const next = new Set(hiddenChatIdsPB);
   next.delete(convId);
+  deletedChatIdsLocal.delete(convId);
+  saveLocalChatLists();
   await persistHiddenChatsPB(next);
 }
 
@@ -470,6 +507,7 @@ document.getElementById("btn-close-more").addEventListener("click", () => {
 
 document.getElementById("wt-brand-title").addEventListener("click", async () => {
   wtMoreSheet.classList.add("hidden");
+  viewingArchivedChats = false;
   showView("messages");
   await loadConversations();
   await refreshUnreadCount();
@@ -477,6 +515,7 @@ document.getElementById("wt-brand-title").addEventListener("click", async () => 
 
 document.getElementById("btn-top-dm").addEventListener("click", async () => {
   wtMoreSheet.classList.add("hidden");
+  viewingArchivedChats = false;
   showView("messages");
   await loadConversations();
   await refreshUnreadCount();
@@ -532,7 +571,7 @@ async function openForwardModal(payload) {
   const targetsEl = document.getElementById("wt-forward-targets");
 
   const chatRows = cachedConversations
-    .filter((c) => !hiddenChatIdsPB.has(c.id))
+    .filter((c) => !hiddenChatIdsPB.has(c.id) && !deletedChatIdsLocal.has(c.id))
     .map((c) => {
       const other = c.user_a === me ? c.expand?.user_b : c.expand?.user_a;
       const handle = other?.username ? `@${escapeHTML(other.username)}` : "Chat";
@@ -896,6 +935,7 @@ function showView(viewName) {
 
   wtMoreSheet?.classList.add("hidden");
   closeMessageActionSheet();
+  window.closeChatContextSheet?.();
 
   Object.values(views).forEach((el) => {
     if (el) {
@@ -911,6 +951,7 @@ function showView(viewName) {
   }
 
   const isChatFullScreen = viewName === "chatRoom";
+  document.body.classList.toggle("chat-open", isChatFullScreen);
   shellEl?.classList.toggle("chat-fullscreen-active", isChatFullScreen);
 
   const isMemberArea = [
@@ -964,7 +1005,9 @@ async function refreshUnreadCount() {
     const res = await pb.collection("conversations").getList(1, 50, {
       filter: `unread_for = "${me}"`,
     });
-    const visibleUnread = (res.items || []).filter((c) => !hiddenChatIdsPB.has(c.id)).length;
+    const visibleUnread = (res.items || []).filter(
+      (c) => !hiddenChatIdsPB.has(c.id) && !deletedChatIdsLocal.has(c.id)
+    ).length;
     unreadBadge.textContent = String(visibleUnread);
     unreadBadge.classList.toggle("hidden", visibleUnread === 0);
   } catch (_) {
@@ -1048,7 +1091,6 @@ document.getElementById("btn-start-google").addEventListener("click", async () =
         await window.Capacitor.Plugins.Browser.close();
       } catch (_) {}
     } else {
-      // En navegador web: deja que PocketBase maneje el popup/redirección sin interferir
       await pb.collection("members").authWithOAuth2({
         provider: "google"
       });
@@ -1099,6 +1141,7 @@ document.getElementById("profile-form").addEventListener("submit", async (e) => 
 
 // Pestañas inferiores
 navMessages.addEventListener("click", async () => {
+  viewingArchivedChats = false;
   showView("messages");
   await loadConversations();
   await refreshUnreadCount();
@@ -1202,27 +1245,22 @@ function formatPlanCardHTML(plan) {
         <div class="wt-author-trigger" onclick="openMemberProfileModal('${escapeHTML(plan.owner || "")}')">
           ${renderAvatarHTML(owner, rawHandle, "wt-avatar-sm")}
           <strong>@${escapeHTML(rawHandle)}${agePart}</strong>
-      <article class="wt-card">
-  <div class="wt-card-head">
-    <div class="wt-author-trigger" onclick="openMemberProfileModal('${escapeHTML(plan.owner || "")}')">
-      ${renderAvatarHTML(owner, rawHandle, "wt-avatar-sm")}
-      <strong>@${escapeHTML(rawHandle)}${agePart}</strong>
-    </div>
-    <span class="wt-muted">${escapeHTML(plan.category || "Plan")} · ${chem}%</span>
-  </div>
-  <div style="font-size:0.98rem;font-weight:700;">${escapeHTML(plan.title)}</div>
-  <p style="font-size:0.88rem;line-height:1.38;">${escapeHTML(plan.description)}</p>
-  <div class="wt-muted">📍 ${escapeHTML(placeLabel)}${publishedHour ? ` · Publicado ${escapeHTML(publishedHour)}` : ""}</div>
-  <div class="wt-card-actions">
-    ${
-      isMine
-        ? `<button type="button" class="wt-mini-btn" onclick="deleteMyPlan('${plan.id}')">Borrar</button>`
-        : `<button type="button" class="wt-btn-pri" onclick="startChatFromPlan('${plan.id}', '${plan.owner}', '${escapeHTML(plan.title)}', this)">Chatear</button>`
-    }
-    <button type="button" class="wt-mini-btn" onclick="openForwardForPlan('${plan.id}')">Enviar a...</button>
-    <button type="button" class="wt-mini-btn" onclick="onToggleSavePlan('${plan.id}')">${isSaved ? "Guardado" : "Guardar"}</button>
-  </div>
-</article>
+        </div>
+        <span class="wt-muted">${escapeHTML(plan.category || "Plan")} · ${chem}%</span>
+      </div>
+      <div style="font-size:0.98rem;font-weight:700;">${escapeHTML(plan.title)}</div>
+      <p style="font-size:0.88rem;line-height:1.38;">${escapeHTML(plan.description)}</p>
+      <div class="wt-muted">📍 ${escapeHTML(placeLabel)}${publishedHour ? ` · Publicado ${escapeHTML(publishedHour)}` : ""}</div>
+      <div class="wt-card-actions">
+        ${
+          isMine
+            ? `<button type="button" class="wt-mini-btn" onclick="deleteMyPlan('${plan.id}')">Borrar</button>`
+            : `<button type="button" class="wt-btn-pri" onclick="startChatFromPlan('${plan.id}', '${plan.owner}', '${escapeHTML(plan.title)}', this)">Chatear</button>`
+        }
+        <button type="button" class="wt-mini-btn" onclick="openForwardForPlan('${plan.id}')">Enviar a...</button>
+        <button type="button" class="wt-mini-btn" onclick="onToggleSavePlan('${plan.id}')">${isSaved ? "Guardado" : "Guardar"}</button>
+      </div>
+    </article>
   `;
 }
 
@@ -1305,7 +1343,7 @@ function renderDiscoverStage() {
         <h3>${escapeHTML(p.title)}</h3>
         <p>${escapeHTML(p.description)}</p>
         <div class="wt-card-actions">
-          <button type="button" class="wt-btn-pri" onclick="startChatFromPlan('${p.id}', '${p.owner}', '${escapeHTML(p.title)}')">Chatear</button>
+          <button type="button" class="wt-btn-pri" onclick="startChatFromPlan('${p.id}', '${p.owner}', '${escapeHTML(p.title)}', this)">Chatear</button>
           <button type="button" class="wt-mini-btn" onclick="openForwardForPlan('${p.id}')">↪ Enviar</button>
         </div>
       </div>
@@ -1335,8 +1373,8 @@ function renderDiscoverStage() {
     discoverIndex += 1;
     renderDiscoverStage();
   });
-  document.getElementById("btn-disc-chat").addEventListener("click", () => {
-    window.startChatFromPlan(plan.id, plan.owner, plan.title);
+  document.getElementById("btn-disc-chat").addEventListener("click", (e) => {
+    window.startChatFromPlan(plan.id, plan.owner, plan.title, e.currentTarget);
   });
 }
 
@@ -1439,7 +1477,7 @@ document.getElementById("btn-spin-real-plan").addEventListener("click", () => {
   document.getElementById("roulette-result").innerHTML = `
     <h3>${escapeHTML(p.title)}</h3>
     <p class="wt-muted">@${escapeHTML(p.expand?.owner?.username || "miembro")} · ${escapeHTML(p.location || p.place || "")}</p>
-    <div class="wt-card-actions"><button type="button" class="wt-btn-pri" onclick="startChatFromPlan('${p.id}','${p.owner}','${escapeHTML(p.title)}')">Chatear</button></div>
+    <div class="wt-card-actions"><button type="button" class="wt-btn-pri" onclick="startChatFromPlan('${p.id}','${p.owner}','${escapeHTML(p.title)}', this)">Chatear</button></div>
   `;
 });
 
@@ -1483,10 +1521,10 @@ function renderMyPlansSection() {
       ? hiddenConvs
           .map((c) => {
             const other = c.user_a === me ? c.expand?.user_b : c.expand?.user_a;
-            return `<div class="wt-card"><strong>@${escapeHTML(other?.username || "chat")}</strong><button type="button" class="wt-mini-btn" onclick="unhideChatIdPB('${c.id}').then(renderMyPlansSection);">Mostrar</button></div>`;
+            return `<div class="wt-card" style="flex-direction:row;justify-content:space-between;align-items:center;"><strong>@${escapeHTML(other?.username || "chat")}</strong><button type="button" class="wt-mini-btn" onclick="unhideChatIdPB('${c.id}').then(renderMyPlansSection);">Desarchivar</button></div>`;
           })
           .join("")
-      : `<p class="wt-muted">No hay chats ocultos.</p>`;
+      : `<p class="wt-muted">No hay chats archivados.</p>`;
   }
 }
 
@@ -1635,14 +1673,23 @@ window.deleteMyPlan = async function (planId) {
   await loadAllPlans();
 };
 
-// Chats y Sala en pantalla completa
-window.startChatFromPlan = async function (planId, ownerId, planTitle) {
-  const me = pb.authStore.model.id;
-  if (!ownerId || me === ownerId) return;
+// Chats, menú contextual tipo Telegram, Archivados y Sala en pantalla completa
+window.startChatFromPlan = async function (planId, ownerId, planTitle, btnEl) {
+  const me = pb.authStore.model?.id;
+  if (!me || !ownerId || me === ownerId) return;
+  if (isStartingPlanChat) return;
+
+  const lockKey = `${me}:${ownerId}:${planId || planTitle || ""}`;
+  if (recentPlanStarts.has(lockKey)) return;
+
+  isStartingPlanChat = true;
+  recentPlanStarts.add(lockKey);
+  if (btnEl) btnEl.disabled = true;
 
   try {
     const existing = await pb.collection("conversations").getList(1, 1, {
-      filter: `plan = "${planId}" && ((user_a = "${me}" && user_b = "${ownerId}") || (user_a = "${ownerId}" && user_b = "${me}"))`,
+      filter: `((user_a = "${me}" && user_b = "${ownerId}") || (user_a = "${ownerId}" && user_b = "${me}"))`,
+      sort: "-updated",
     });
 
     let conv = existing.items[0];
@@ -1655,6 +1702,10 @@ window.startChatFromPlan = async function (planId, ownerId, planTitle) {
         last_sender: me,
         unread_for: ownerId,
       });
+    } else if (planId) {
+      try {
+        conv = await pb.collection("conversations").update(conv.id, { plan: planId });
+      } catch (_) {}
     }
 
     await unhideChatIdPB(conv.id);
@@ -1662,26 +1713,198 @@ window.startChatFromPlan = async function (planId, ownerId, planTitle) {
   } catch (err) {
     alert("No se pudo abrir el chat.");
     console.error(err);
+  } finally {
+    isStartingPlanChat = false;
+    if (btnEl) btnEl.disabled = false;
+    setTimeout(() => recentPlanStarts.delete(lockKey), 3000);
   }
 };
+
+document.getElementById("btn-toggle-archived-view")?.addEventListener("click", () => {
+  viewingArchivedChats = !viewingArchivedChats;
+  renderConversationsList();
+});
+
+window.closeChatContextSheet = function () {
+  const sheet = document.getElementById("chat-inbox-action-sheet");
+  if (!sheet) return;
+  sheet.classList.add("hidden");
+  sheet.innerHTML = "";
+};
+
+window.togglePinChat = function (convId) {
+  if (pinnedChatIdsLocal.has(convId)) pinnedChatIdsLocal.delete(convId);
+  else pinnedChatIdsLocal.add(convId);
+  saveLocalChatLists();
+  window.closeChatContextSheet();
+  renderConversationsList();
+};
+
+window.toggleArchiveChat = async function (convId) {
+  if (hiddenChatIdsPB.has(convId)) {
+    await unhideChatIdPB(convId);
+  } else {
+    await hideChatIdPB(convId);
+  }
+  window.closeChatContextSheet();
+  renderConversationsList();
+  await refreshUnreadCount();
+};
+
+window.markChatReadFromSheet = async function (convId) {
+  try {
+    await pb.collection("conversations").update(convId, { unread_for: "" });
+    const found = cachedConversations.find((c) => c.id === convId);
+    if (found) found.unread_for = "";
+  } catch (_) {}
+  window.closeChatContextSheet();
+  renderConversationsList();
+  await refreshUnreadCount();
+};
+
+window.deleteChatFromInbox = async function (convId) {
+  if (!confirm("¿Eliminar este chat de tu bandeja?")) return;
+  deletedChatIdsLocal.add(convId);
+  pinnedChatIdsLocal.delete(convId);
+  saveLocalChatLists();
+  await hideChatIdPB(convId);
+  try {
+    await pb.collection("conversations").update(convId, { unread_for: "" });
+  } catch (_) {}
+  window.closeChatContextSheet();
+  renderConversationsList();
+  await refreshUnreadCount();
+};
+
+window.openChatContextSheet = function (convId) {
+  const sheet = document.getElementById("chat-inbox-action-sheet");
+  const conv = cachedConversations.find((c) => c.id === convId);
+  if (!sheet || !conv) return;
+
+  const me = pb.authStore.model?.id;
+  const other = conv.user_a === me ? conv.expand?.user_b : conv.expand?.user_a;
+  const handle = other?.username ? `@${escapeHTML(other.username)}` : "Chat";
+  const isPinned = pinnedChatIdsLocal.has(convId);
+  const isArchived = hiddenChatIdsPB.has(convId);
+  const isUnread = conv.unread_for === me;
+
+  sheet.innerHTML = `
+    <div class="wt-ctx-menu-card" onclick="event.stopPropagation()">
+      <div class="wt-ctx-header">
+        <strong>${handle}</strong>
+        <div class="wt-muted wt-ellipsis">${escapeHTML(conv.last_message || "Opciones del chat")}</div>
+      </div>
+      <button type="button" class="wt-ctx-item" onclick="togglePinChat('${convId}')">
+        <span>📌</span><span>${isPinned ? "Desfijar chat" : "Fijar arriba"}</span>
+      </button>
+      <button type="button" class="wt-ctx-item" onclick="toggleArchiveChat('${convId}')">
+        <span>📥</span><span>${isArchived ? "Desarchivar chat" : "Archivar chat"}</span>
+      </button>
+      ${
+        isUnread
+          ? `<button type="button" class="wt-ctx-item" onclick="markChatReadFromSheet('${convId}')"><span>✓✓</span><span>Marcar como leído</span></button>`
+          : ""
+      }
+      <button type="button" class="wt-ctx-item danger" onclick="deleteChatFromInbox('${convId}')">
+        <span>🗑️</span><span>Eliminar chat</span>
+      </button>
+      <button type="button" class="wt-ctx-item" onclick="closeChatContextSheet()">
+        <span>✕</span><span>Cancelar</span>
+      </button>
+    </div>
+  `;
+  sheet.onclick = () => window.closeChatContextSheet();
+  sheet.classList.remove("hidden");
+};
+
+function bindChatListLongPress() {
+  const listEl = document.getElementById("chats-list");
+  if (!listEl) return;
+
+  listEl.querySelectorAll(".wt-chat-item[data-conv-id]").forEach((row) => {
+    const convId = row.dataset.convId;
+
+    const startHold = () => {
+      clearTimeout(longPressChatTimer);
+      longPressChatTimer = setTimeout(() => {
+        ignoreNextChatClick = true;
+        if (navigator.vibrate) navigator.vibrate(25);
+        window.openChatContextSheet(convId);
+      }, 480);
+    };
+
+    const cancelHold = () => {
+      clearTimeout(longPressChatTimer);
+    };
+
+    row.addEventListener("touchstart", startHold, { passive: true });
+    row.addEventListener("touchend", cancelHold);
+    row.addEventListener("touchmove", cancelHold);
+    row.addEventListener("touchcancel", cancelHold);
+    row.addEventListener("mousedown", (e) => {
+      if (e.button === 0) startHold();
+    });
+    row.addEventListener("mouseup", cancelHold);
+    row.addEventListener("mouseleave", cancelHold);
+    row.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      window.openChatContextSheet(convId);
+    });
+    row.addEventListener("click", () => {
+      if (ignoreNextChatClick) {
+        ignoreNextChatClick = false;
+        return;
+      }
+      window.openChatRoom(convId);
+    });
+  });
+}
 
 document.getElementById("chat-search-input").addEventListener("input", renderConversationsList);
 
 function renderConversationsList() {
   const listEl = document.getElementById("chats-list");
+  const archivedBar = document.getElementById("archived-chats-bar");
+  const archivedBtn = document.getElementById("btn-toggle-archived-view");
+  const archivedCountEl = document.getElementById("archived-chats-count");
   const me = pb.authStore.model?.id;
   const q = (document.getElementById("chat-search-input").value || "").trim().toLowerCase();
 
-  const items = cachedConversations.filter((c) => {
-    if (hiddenChatIdsPB.has(c.id)) return false;
-    const other = c.user_a === me ? c.expand?.user_b : c.expand?.user_a;
-    const handle = (other?.username || "miembro").toLowerCase();
-    const lastMsg = (c.last_message || "").toLowerCase();
-    return !q || handle.includes(q) || lastMsg.includes(q);
-  });
+  const validConversations = cachedConversations.filter((c) => !deletedChatIdsLocal.has(c.id));
+  const archivedList = validConversations.filter((c) => hiddenChatIdsPB.has(c.id));
+
+  if (archivedBar && archivedBtn && archivedCountEl) {
+    if (archivedList.length > 0 || viewingArchivedChats) {
+      archivedBar.classList.remove("hidden");
+      archivedBtn.classList.toggle("is-open", viewingArchivedChats);
+      archivedBtn.firstElementChild.textContent = viewingArchivedChats
+        ? "‹ Volver a chats principales"
+        : "📥 Chats archivados";
+      archivedCountEl.textContent = String(archivedList.length);
+    } else {
+      archivedBar.classList.add("hidden");
+    }
+  }
+
+  const items = validConversations
+    .filter((c) => {
+      const isArchived = hiddenChatIdsPB.has(c.id);
+      if (viewingArchivedChats ? !isArchived : isArchived) return false;
+      const other = c.user_a === me ? c.expand?.user_b : c.expand?.user_a;
+      const handle = (other?.username || "miembro").toLowerCase();
+      const lastMsg = (c.last_message || "").toLowerCase();
+      return !q || handle.includes(q) || lastMsg.includes(q);
+    })
+    .sort((a, b) => {
+      const pinA = pinnedChatIdsLocal.has(a.id) ? 1 : 0;
+      const pinB = pinnedChatIdsLocal.has(b.id) ? 1 : 0;
+      return pinB - pinA;
+    });
 
   if (!items.length) {
-    listEl.innerHTML = `<p class="wt-muted">No tienes chats aún. Ve a <strong>Planes</strong> para responder a uno.</p>`;
+    listEl.innerHTML = viewingArchivedChats
+      ? `<p class="wt-muted">No tienes chats archivados.</p>`
+      : `<p class="wt-muted">No tienes chats aún. Ve a <strong>Planes</strong> para responder a uno.</p>`;
     return;
   }
 
@@ -1691,14 +1914,15 @@ function renderConversationsList() {
       const rawHandle = other?.username || "miembro";
       const isUnread = c.unread_for === me;
       const isOnline = isMemberCurrentlyOnline(other);
+      const isPinned = pinnedChatIdsLocal.has(c.id);
       const timeStr = c.updated ? new Date(c.updated).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
 
       return `
-        <div class="wt-chat-item" onclick="openChatRoom('${c.id}')">
+        <div class="wt-chat-item ${isPinned ? "is-pinned" : ""}" data-conv-id="${c.id}">
           ${renderAvatarHTML(other, rawHandle, "wt-avatar")}
           <div class="wt-chat-body">
             <div class="wt-chat-top">
-              <strong>@${escapeHTML(rawHandle)}${isOnline ? ` <span class="wt-online">· en línea</span>` : ""}</strong>
+              <strong>${isPinned ? "📌 " : ""}@${escapeHTML(rawHandle)}${isOnline ? ` <span class="wt-online">· en línea</span>` : ""}</strong>
               <span class="wt-muted">${escapeHTML(timeStr)}</span>
             </div>
             <div class="wt-chat-top" style="margin-top:3px;">
@@ -1710,6 +1934,8 @@ function renderConversationsList() {
       `;
     })
     .join("");
+
+  bindChatListLongPress();
 }
 
 async function loadConversations() {
