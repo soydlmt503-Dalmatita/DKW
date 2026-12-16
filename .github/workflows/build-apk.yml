@@ -24,9 +24,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install dependencies and sync Capacitor
+      - name: Install dependencies, prepare dist and sync Capacitor
         run: |
           npm install
+          mkdir -p dist
+          cp index.html styles.css app.js dist/
+          cp sw.js icon-192.png icon-512.png dist/ 2>/dev/null || true
           chmod -R +x node_modules/.bin
           ./node_modules/.bin/cap sync android
 
