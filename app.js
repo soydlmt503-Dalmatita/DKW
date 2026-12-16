@@ -1027,17 +1027,39 @@ async function routeUser() {
 document.getElementById("btn-start-google").addEventListener("click", async () => {
   const welcomeError = document.getElementById("welcome-error");
   welcomeError.textContent = "";
+
+  const isNativeCapacitor = Boolean(
+    window.Capacitor &&
+    typeof window.Capacitor.isNativePlatform === "function" &&
+    window.Capacitor.isNativePlatform() &&
+    window.Capacitor.Plugins?.Browser
+  );
+
   try {
-    await pb.collection("members").authWithOAuth2({
-      provider: "google",
-      urlCallback: async (url) => {
-        if (window.Capacitor?.Plugins?.Browser) {
+    if (isNativeCapacitor) {
+      await pb.collection("members").authWithOAuth2({
+        provider: "google",
+        urlCallback: async (url) => {
           await window.Capacitor.Plugins.Browser.open({ url });
-        } else {
-          window.open(url, "_blank");
         }
-      }
-    });
+      });
+
+      try {
+        await window.Capacitor.Plugins.Browser.close();
+      } catch (_) {}
+    } else {
+      // En navegador web: deja que PocketBase maneje el popup/redirección sin interferir
+      await pb.collection("members").authWithOAuth2({
+        provider: "google"
+      });
+    }
+
+    await routeUser();
+  } catch (err) {
+    welcomeError.textContent = "No se pudo iniciar sesión con Google.";
+    console.error(err);
+  }
+});
 
     if (window.Capacitor?.Plugins?.Browser) {
       try {
