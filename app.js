@@ -133,6 +133,7 @@ const wtTopbar = document.getElementById("wt-topbar");
 const wtMoreSheet = document.getElementById("wt-more-sheet");
 const wtForwardModal = document.getElementById("wt-forward-modal");
 const wtMemberModal = document.getElementById("wt-member-modal");
+const wtQuickMsgModal = document.getElementById("wt-quick-msg-modal");
 const bottomDock = document.getElementById("bottom-dock");
 const sessionStrip = document.getElementById("session-strip");
 const userBadge = document.getElementById("user-badge");
@@ -167,6 +168,7 @@ let remoteTypingTimer = null;
 let replyingToMessage = null;
 let forwardPayload = null;
 let selectedForwardTargets = new Set();
+let quickMsgContext = null;
 
 let pbPrefsRecord = null;
 let savedPlanIdsPB = new Set();
@@ -174,11 +176,13 @@ let hiddenChatIdsPB = new Set();
 let deletedChatIdsLocal = new Set();
 let pinnedChatIdsLocal = new Set();
 let viewingArchivedChats = false;
-let isStartingPlanChat = false;
-const recentPlanStarts = new Set();
+let isSendingQuickMsg = false;
 let longPressChatTimer = null;
 let ignoreNextChatClick = false;
 let statusNotePB = "";
+let lookingForPB = "";
+let interestsPB = "";
+let vibePB = "";
 let avatarDataPB = "";
 
 function toArray(val) {
@@ -315,8 +319,13 @@ async function syncUserPreferencesFromPB() {
   if (!me) return;
 
   loadLocalChatLists();
-  statusNotePB = pb.authStore.model?.status_note || "";
-  avatarDataPB = pb.authStore.model?.avatar_data || "";
+  const u = pb.authStore.model || {};
+  statusNotePB = u.status_note || "";
+  lookingForPB = u.looking_for || "";
+  interestsPB = u.interests || "";
+  vibePB = u.vibe || "";
+  avatarDataPB = u.avatar_data || "";
+
   savedPlanIdsPB = new Set(
     cachedPlans.filter((p) => toArray(p.saved_by).includes(me)).map((p) => p.id)
   );
@@ -331,18 +340,40 @@ async function syncUserPreferencesFromPB() {
     if (res.items && res.items[0]) {
       pbPrefsRecord = res.items[0];
       if (pbPrefsRecord.status_note) statusNotePB = pbPrefsRecord.status_note;
+      if (pbPrefsRecord.looking_for) lookingForPB = pbPrefsRecord.looking_for;
+      if (pbPrefsRecord.interests) interestsPB = pbPrefsRecord.interests;
+      if (pbPrefsRecord.vibe) vibePB = pbPrefsRecord.vibe;
       toArray(pbPrefsRecord.saved_plans).forEach((id) => savedPlanIdsPB.add(id));
       toArray(pbPrefsRecord.hidden_chats).forEach((id) => hiddenChatIdsPB.add(id));
+      toArray(pbPrefsRecord.deleted_chats).forEach((id) => deletedChatIdsLocal.add(id));
     } else {
       pbPrefsRecord = await pb.collection("user_preferences").create({
         user: me,
         saved_plans: Array.from(savedPlanIdsPB),
         hidden_chats: Array.from(hiddenChatIdsPB),
+        deleted_chats: Array.from(deletedChatIdsLocal),
         status_note: statusNotePB,
+        looking_for: lookingForPB,
+        interests: interestsPB,
+        vibe: vibePB,
       });
     }
   } catch (_) {
     pbPrefsRecord = null;
+  }
+}
+
+async function persistDeletedChatsPB(nextSet) {
+  const me = pb.authStore.model?.id;
+  if (!me) return;
+  deletedChatIdsLocal = new Set(nextSet);
+  saveLocalChatLists();
+  if (pbPrefsRecord) {
+    try {
+      pbPrefsRecord = await pb.collection("user_preferences").update(pbPrefsRecord.id, {
+        deleted_chats: Array.from(deletedChatIdsLocal),
+      });
+    } catch (_) {}
   }
 }
 
@@ -388,29 +419,33 @@ async function hideChatIdPB(convId) {
 async function unhideChatIdPB(convId) {
   const next = new Set(hiddenChatIdsPB);
   next.delete(convId);
-  deletedChatIdsLocal.delete(convId);
-  saveLocalChatLists();
+  const nextDel = new Set(deletedChatIdsLocal);
+  nextDel.delete(convId);
+  await persistDeletedChatsPB(nextDel);
   await persistHiddenChatsPB(next);
 }
 
-async function persistStatusNotePB(newNote) {
+async function persistProfileDetailsPB() {
   const me = pb.authStore.model?.id;
   if (!me) return;
-  statusNotePB = newNote;
+  const payload = {
+    status_note: statusNotePB,
+    looking_for: lookingForPB,
+    interests: interestsPB,
+    vibe: vibePB,
+  };
   try {
-    await pb.collection("members").update(me, { status_note: newNote });
+    await pb.collection("members").update(me, payload);
   } catch (_) {}
   if (pbPrefsRecord) {
     try {
-      pbPrefsRecord = await pb.collection("user_preferences").update(pbPrefsRecord.id, {
-        status_note: newNote,
-      });
+      pbPrefsRecord = await pb.collection("user_preferences").update(pbPrefsRecord.id, payload);
     } catch (_) {}
   }
 }
 
 // Compresor ligero de foto de perfil para ahorrar espacio en PocketBase
-function compressAvatarFile(file, maxSize = 220, quality = 0.68) {
+function compressAvatarFile(file, maxSize = 260, quality = 0.72) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = reject;
@@ -464,7 +499,7 @@ function computePlanChemistry(plan) {
   return Math.min(99, score + seed);
 }
 
-// Modal de perfil de usuario al pulsar en planes
+// Tarjeta de perfil con foto en grande y descripciones completas
 window.openMemberProfileModal = async function (memberId, fallbackOwner) {
   if (!memberId) return;
   let member = fallbackOwner || null;
@@ -475,25 +510,42 @@ window.openMemberProfileModal = async function (memberId, fallbackOwner) {
 
   const online = isMemberCurrentlyOnline(member);
   const body = document.getElementById("wt-member-modal-body");
+  const fullName = `${member.name || ""} ${member.last_name || ""}`.trim();
+  const bioText = member.status_note || "";
+  const lookingText = member.looking_for || "";
+  const interestsText = member.interests || "";
+  const vibeText = member.vibe || "";
+
   body.innerHTML = `
-    <div style="display:flex;align-items:center;gap:12px;">
-      ${renderAvatarHTML(member, member.username, "wt-avatar")}
+    <div class="wt-member-hero">
+      ${renderAvatarHTML(member, member.username || member.name, "wt-avatar-lg")}
       <div>
-        <strong>@${escapeHTML(member.username || "miembro")}</strong>
-        <div class="wt-muted">${escapeHTML(member.name || "")} ${escapeHTML(member.last_name || "")}</div>
-        ${online ? `<div class="wt-online">en línea</div>` : ""}
+        <strong style="font-size:1.05rem;">@${escapeHTML(member.username || "miembro")}</strong>
+        ${fullName ? `<div class="wt-muted">${escapeHTML(fullName)}</div>` : ""}
+        <div class="wt-muted">
+          ${member.age ? `${escapeHTML(String(member.age))} años` : ""}${member.country ? ` · ${escapeHTML(member.country)}` : ""}
+          ${online ? ` · <span class="wt-online">en línea</span>` : ""}
+        </div>
       </div>
     </div>
-    <div class="wt-muted" style="margin-top:6px;">
-      ${member.age ? `${escapeHTML(String(member.age))} años` : ""}${member.country ? ` · ${escapeHTML(member.country)}` : ""}
+    <div class="wt-member-meta-list">
+      <div class="wt-member-meta-row"><strong>Estado:</strong> ${bioText ? escapeHTML(bioText) : `<span class="wt-muted">Sin estado escrito.</span>`}</div>
+      ${lookingText ? `<div class="wt-member-meta-row"><strong>Busca:</strong> ${escapeHTML(lookingText)}</div>` : ""}
+      ${interestsText ? `<div class="wt-member-meta-row"><strong>Intereses:</strong> ${escapeHTML(interestsText)}</div>` : ""}
+      ${vibeText ? `<div class="wt-member-meta-row"><strong>Estilo / Vibe:</strong> ${escapeHTML(vibeText)}</div>` : ""}
     </div>
-    ${member.status_note ? `<p style="margin-top:6px;">${escapeHTML(member.status_note)}</p>` : `<p class="wt-muted" style="margin-top:6px;">Sin estado escrito.</p>`}
   `;
   wtMemberModal.classList.remove("hidden");
 };
 
 document.getElementById("btn-close-member-modal").addEventListener("click", () => {
   wtMemberModal.classList.add("hidden");
+});
+
+document.getElementById("chat-room-peer-trigger")?.addEventListener("click", () => {
+  if (activePeerId) {
+    window.openMemberProfileModal(activePeerId, activePeerRecord);
+  }
 });
 
 // Menú superior
@@ -547,6 +599,106 @@ document.querySelectorAll("#wt-more-sheet .wt-sheet-item[data-go]").forEach((btn
       showView("rules");
     }
   });
+});
+
+// Enviar mensaje directo desde una tarjeta de plan sin abrir la sala de chat
+window.openQuickMessageFromPlan = function (planId, ownerId, planTitle) {
+  const me = pb.authStore.model?.id;
+  if (!me || !ownerId || me === ownerId) return;
+  const plan = cachedPlans.find((p) => p.id === planId);
+  const handle = plan?.expand?.owner?.username ? `@${plan.expand.owner.username}` : "miembro";
+
+  quickMsgContext = {
+    planId,
+    ownerId,
+    planTitle: plan?.title || planTitle || "Plan",
+  };
+
+  document.getElementById("wt-quick-msg-title").textContent = `Mensaje para ${handle}`;
+  document.getElementById("wt-quick-msg-plan").textContent = `Plan: "${quickMsgContext.planTitle}"`;
+  document.getElementById("wt-quick-msg-input").value = "";
+  document.getElementById("wt-quick-msg-status").textContent = "";
+  wtQuickMsgModal.classList.remove("hidden");
+  setTimeout(() => document.getElementById("wt-quick-msg-input")?.focus(), 50);
+};
+
+function closeQuickMsgModal() {
+  wtQuickMsgModal.classList.add("hidden");
+  quickMsgContext = null;
+  document.getElementById("wt-quick-msg-status").textContent = "";
+}
+
+document.getElementById("btn-close-quick-msg").addEventListener("click", closeQuickMsgModal);
+document.getElementById("btn-cancel-quick-msg").addEventListener("click", closeQuickMsgModal);
+
+document.getElementById("btn-send-quick-msg").addEventListener("click", async () => {
+  if (!quickMsgContext || isSendingQuickMsg || !pb.authStore.model) return;
+  const me = pb.authStore.model.id;
+  const { planId, ownerId, planTitle } = quickMsgContext;
+  const inputEl = document.getElementById("wt-quick-msg-input");
+  const statusEl = document.getElementById("wt-quick-msg-status");
+  const text = (inputEl.value || "").trim();
+
+  if (!text) {
+    statusEl.textContent = "Escribe un mensaje antes de enviar.";
+    return;
+  }
+
+  isSendingQuickMsg = true;
+  const sendBtn = document.getElementById("btn-send-quick-msg");
+  sendBtn.disabled = true;
+  statusEl.textContent = "Enviando...";
+
+  try {
+    const existing = await pb.collection("conversations").getList(1, 1, {
+      filter: `((user_a = "${me}" && user_b = "${ownerId}") || (user_a = "${ownerId}" && user_b = "${me}"))`,
+      sort: "-updated",
+    });
+
+    let conv = existing.items[0];
+    if (!conv) {
+      conv = await pb.collection("conversations").create({
+        plan: planId,
+        user_a: me,
+        user_b: ownerId,
+        last_message: text.slice(0, 60),
+        last_sender: me,
+        unread_for: ownerId,
+      });
+    } else {
+      await pb.collection("conversations").update(conv.id, {
+        plan: planId || conv.plan,
+        last_message: text.slice(0, 60),
+        last_sender: me,
+        unread_for: ownerId,
+      });
+    }
+
+    await pb.collection("messages").create({
+      conversation: conv.id,
+      sender: me,
+      body: text,
+      read: false,
+    });
+
+    const nextDel = new Set(deletedChatIdsLocal);
+    nextDel.delete(conv.id);
+    await persistDeletedChatsPB(nextDel);
+
+    const nextHid = new Set(hiddenChatIdsPB);
+    nextHid.delete(conv.id);
+    await persistHiddenChatsPB(nextHid);
+
+    await loadConversations();
+    await refreshUnreadCount();
+    closeQuickMsgModal();
+  } catch (err) {
+    statusEl.textContent = "No se pudo enviar el mensaje.";
+    console.error(err);
+  } finally {
+    isSendingQuickMsg = false;
+    sendBtn.disabled = false;
+  }
 });
 
 // Modal Reenviar / Enviar a varios chats
@@ -1052,6 +1204,8 @@ async function routeUser() {
     document.getElementById("prof-username").value = user.username || "";
     document.getElementById("prof-age").value = user.age || "";
     document.getElementById("prof-country").value = user.country || "";
+    document.getElementById("prof-looking-for").value = user.looking_for || "";
+    document.getElementById("prof-interests").value = user.interests || "";
     document.getElementById("prof-over18").checked = Boolean(user.is_over_18);
     showView("profile");
     return;
@@ -1115,6 +1269,8 @@ document.getElementById("profile-form").addEventListener("submit", async (e) => 
   const username = document.getElementById("prof-username").value.trim().toLowerCase();
   const age = Number(document.getElementById("prof-age").value);
   const country = document.getElementById("prof-country").value.trim();
+  const lookingFor = document.getElementById("prof-looking-for").value.trim();
+  const interests = document.getElementById("prof-interests").value.trim();
   const isOver18 = document.getElementById("prof-over18").checked;
 
   if (!isOver18 || Number.isNaN(age) || age < 18) {
@@ -1129,6 +1285,8 @@ document.getElementById("profile-form").addEventListener("submit", async (e) => 
       username,
       age,
       country,
+      looking_for: lookingFor,
+      interests,
       is_over_18: true,
       profile_completed: true,
     });
@@ -1219,7 +1377,7 @@ document.querySelectorAll("#view-create-plan .preset-chip").forEach((btn) => {
   });
 });
 
-// Planes: clic en autor abre perfil + muestra hora en que lo publicaron
+// Planes: clic en autor abre perfil + muestra hora en que lo publicaron + botón de mensaje directo
 function formatPublishedTime(createdIso) {
   if (!createdIso) return "";
   const d = new Date(createdIso);
@@ -1255,7 +1413,7 @@ function formatPlanCardHTML(plan) {
         ${
           isMine
             ? `<button type="button" class="wt-mini-btn" onclick="deleteMyPlan('${plan.id}')">Borrar</button>`
-            : `<button type="button" class="wt-btn-pri" onclick="startChatFromPlan('${plan.id}', '${plan.owner}', '${escapeHTML(plan.title)}', this)">Chatear</button>`
+            : `<button type="button" class="wt-btn-pri" onclick="openQuickMessageFromPlan('${plan.id}', '${plan.owner}', '${escapeHTML(plan.title)}')">Enviar mensaje</button>`
         }
         <button type="button" class="wt-mini-btn" onclick="openForwardForPlan('${plan.id}')">Enviar a...</button>
         <button type="button" class="wt-mini-btn" onclick="onToggleSavePlan('${plan.id}')">${isSaved ? "Guardado" : "Guardar"}</button>
@@ -1343,7 +1501,7 @@ function renderDiscoverStage() {
         <h3>${escapeHTML(p.title)}</h3>
         <p>${escapeHTML(p.description)}</p>
         <div class="wt-card-actions">
-          <button type="button" class="wt-btn-pri" onclick="startChatFromPlan('${p.id}', '${p.owner}', '${escapeHTML(p.title)}', this)">Chatear</button>
+          <button type="button" class="wt-btn-pri" onclick="openQuickMessageFromPlan('${p.id}', '${p.owner}', '${escapeHTML(p.title)}')">Enviar mensaje</button>
           <button type="button" class="wt-mini-btn" onclick="openForwardForPlan('${p.id}')">↪ Enviar</button>
         </div>
       </div>
@@ -1364,7 +1522,7 @@ function renderDiscoverStage() {
       <p>${escapeHTML(plan.description)}</p>
       <div class="wt-card-actions">
         <button type="button" class="wt-btn-sec" id="btn-disc-skip">Pasar</button>
-        <button type="button" class="wt-btn-pri" id="btn-disc-chat">Chatear</button>
+        <button type="button" class="wt-btn-pri" id="btn-disc-chat">Enviar mensaje</button>
         <button type="button" class="wt-mini-btn" onclick="openForwardForPlan('${plan.id}')">↪ Enviar</button>
       </div>
     </div>
@@ -1373,8 +1531,8 @@ function renderDiscoverStage() {
     discoverIndex += 1;
     renderDiscoverStage();
   });
-  document.getElementById("btn-disc-chat").addEventListener("click", (e) => {
-    window.startChatFromPlan(plan.id, plan.owner, plan.title, e.currentTarget);
+  document.getElementById("btn-disc-chat").addEventListener("click", () => {
+    window.openQuickMessageFromPlan(plan.id, plan.owner, plan.title);
   });
 }
 
@@ -1477,7 +1635,7 @@ document.getElementById("btn-spin-real-plan").addEventListener("click", () => {
   document.getElementById("roulette-result").innerHTML = `
     <h3>${escapeHTML(p.title)}</h3>
     <p class="wt-muted">@${escapeHTML(p.expand?.owner?.username || "miembro")} · ${escapeHTML(p.location || p.place || "")}</p>
-    <div class="wt-card-actions"><button type="button" class="wt-btn-pri" onclick="startChatFromPlan('${p.id}','${p.owner}','${escapeHTML(p.title)}', this)">Chatear</button></div>
+    <div class="wt-card-actions"><button type="button" class="wt-btn-pri" onclick="openQuickMessageFromPlan('${p.id}','${p.owner}','${escapeHTML(p.title)}')">Enviar mensaje</button></div>
   `;
 });
 
@@ -1516,7 +1674,7 @@ function renderMyPlansSection() {
     const saved = cachedPlans.filter((p) => savedPlanIdsPB.has(p.id));
     container.innerHTML = saved.length ? saved.map(formatPlanCardHTML).join("") : `<p class="wt-muted">No tienes planes guardados.</p>`;
   } else {
-    const hiddenConvs = cachedConversations.filter((c) => hiddenChatIdsPB.has(c.id));
+    const hiddenConvs = cachedConversations.filter((c) => hiddenChatIdsPB.has(c.id) && !deletedChatIdsLocal.has(c.id));
     container.innerHTML = hiddenConvs.length
       ? hiddenConvs
           .map((c) => {
@@ -1530,20 +1688,44 @@ function renderMyPlansSection() {
 
 function renderMyProfileSection() {
   const u = pb.authStore.model || {};
-  const currentUserObj = { ...u, avatar_data: avatarDataPB || u.avatar_data || "" };
+  const currentUserObj = {
+    ...u,
+    avatar_data: avatarDataPB || u.avatar_data || "",
+    status_note: statusNotePB,
+    looking_for: lookingForPB,
+    interests: interestsPB,
+    vibe: vibePB,
+  };
+
   const bioInput = document.getElementById("local-bio-input");
+  const lookingInput = document.getElementById("profile-looking-input");
+  const interestsInput = document.getElementById("profile-interests-input");
+  const vibeInput = document.getElementById("profile-vibe-input");
+
   if (bioInput) bioInput.value = statusNotePB;
+  if (lookingInput) lookingInput.value = lookingForPB;
+  if (interestsInput) interestsInput.value = interestsPB;
+  if (vibeInput) vibeInput.value = vibePB;
+
+  const pills = [
+    u.age ? `${escapeHTML(String(u.age))} años` : "",
+    u.country ? `📍 ${escapeHTML(u.country)}` : "",
+    vibePB ? `✨ ${escapeHTML(vibePB)}` : "",
+  ].filter(Boolean);
 
   document.getElementById("profile-showcase").innerHTML = `
-    <div style="display:flex;align-items:center;gap:12px;">
-      ${renderAvatarHTML(currentUserObj, u.username || u.name || "D", "wt-avatar")}
-      <div>
-        <strong>@${escapeHTML(u.username || "miembro")}</strong>
-        <div class="wt-muted">${escapeHTML(u.name || "")} ${escapeHTML(u.last_name || "")} · ${u.age || ""}a · ${escapeHTML(u.country || "")}</div>
-        <div class="wt-muted">${escapeHTML(u.email || "")}</div>
+    <div class="wt-profile-top">
+      ${renderAvatarHTML(currentUserObj, u.username || u.name || "D", "wt-avatar-lg")}
+      <div style="min-width:0;flex:1;">
+        <strong style="font-size:1.05rem;">@${escapeHTML(u.username || "miembro")}</strong>
+        <div class="wt-muted">${escapeHTML(u.name || "")} ${escapeHTML(u.last_name || "")}</div>
+        <div class="wt-muted wt-ellipsis">${escapeHTML(u.email || "")}</div>
+        ${pills.length ? `<div class="wt-profile-tags">${pills.map((t) => `<span class="wt-profile-pill">${t}</span>`).join("")}</div>` : ""}
       </div>
     </div>
-    ${statusNotePB ? `<p style="margin-top:8px;">${escapeHTML(statusNotePB)}</p>` : ""}
+    ${statusNotePB ? `<p style="margin-top:4px;font-size:0.88rem;">${escapeHTML(statusNotePB)}</p>` : ""}
+    ${lookingForPB ? `<div class="wt-muted"><strong>Busca:</strong> ${escapeHTML(lookingForPB)}</div>` : ""}
+    ${interestsPB ? `<div class="wt-muted"><strong>Intereses:</strong> ${escapeHTML(interestsPB)}</div>` : ""}
   `;
 }
 
@@ -1553,7 +1735,7 @@ document.getElementById("avatar-file-input").addEventListener("change", async (e
   if (!file || !pb.authStore.model) return;
   statusEl.textContent = "Comprimiendo foto...";
   try {
-    const compressedDataUrl = await compressAvatarFile(file, 220, 0.68);
+    const compressedDataUrl = await compressAvatarFile(file, 260, 0.72);
     await pb.collection("members").update(pb.authStore.model.id, { avatar_data: compressedDataUrl });
     avatarDataPB = compressedDataUrl;
     statusEl.textContent = "Foto actualizada.";
@@ -1579,9 +1761,12 @@ document.getElementById("btn-remove-avatar").addEventListener("click", async () 
 });
 
 document.getElementById("btn-save-local-bio").addEventListener("click", async () => {
-  const val = (document.getElementById("local-bio-input").value || "").trim();
-  await persistStatusNotePB(val);
-  document.getElementById("bio-save-status").textContent = "Estado guardado.";
+  statusNotePB = (document.getElementById("local-bio-input").value || "").trim();
+  lookingForPB = (document.getElementById("profile-looking-input").value || "").trim();
+  interestsPB = (document.getElementById("profile-interests-input").value || "").trim();
+  vibePB = (document.getElementById("profile-vibe-input").value || "").trim();
+  await persistProfileDetailsPB();
+  document.getElementById("bio-save-status").textContent = "Detalles guardados.";
   renderMyProfileSection();
 });
 
@@ -1592,6 +1777,8 @@ document.getElementById("btn-edit-profile-open").addEventListener("click", () =>
   document.getElementById("prof-username").value = u.username || "";
   document.getElementById("prof-age").value = u.age || "";
   document.getElementById("prof-country").value = u.country || "";
+  document.getElementById("prof-looking-for").value = lookingForPB || u.looking_for || "";
+  document.getElementById("prof-interests").value = interestsPB || u.interests || "";
   document.getElementById("prof-over18").checked = Boolean(u.is_over_18);
   showView("profile");
 });
@@ -1673,53 +1860,7 @@ window.deleteMyPlan = async function (planId) {
   await loadAllPlans();
 };
 
-// Chats, menú contextual tipo Telegram, Archivados y Sala en pantalla completa
-window.startChatFromPlan = async function (planId, ownerId, planTitle, btnEl) {
-  const me = pb.authStore.model?.id;
-  if (!me || !ownerId || me === ownerId) return;
-  if (isStartingPlanChat) return;
-
-  const lockKey = `${me}:${ownerId}:${planId || planTitle || ""}`;
-  if (recentPlanStarts.has(lockKey)) return;
-
-  isStartingPlanChat = true;
-  recentPlanStarts.add(lockKey);
-  if (btnEl) btnEl.disabled = true;
-
-  try {
-    const existing = await pb.collection("conversations").getList(1, 1, {
-      filter: `((user_a = "${me}" && user_b = "${ownerId}") || (user_a = "${ownerId}" && user_b = "${me}"))`,
-      sort: "-updated",
-    });
-
-    let conv = existing.items[0];
-    if (!conv) {
-      conv = await pb.collection("conversations").create({
-        plan: planId,
-        user_a: me,
-        user_b: ownerId,
-        last_message: `Respondió al plan: ${planTitle}`,
-        last_sender: me,
-        unread_for: ownerId,
-      });
-    } else if (planId) {
-      try {
-        conv = await pb.collection("conversations").update(conv.id, { plan: planId });
-      } catch (_) {}
-    }
-
-    await unhideChatIdPB(conv.id);
-    await openChatRoom(conv.id);
-  } catch (err) {
-    alert("No se pudo abrir el chat.");
-    console.error(err);
-  } finally {
-    isStartingPlanChat = false;
-    if (btnEl) btnEl.disabled = false;
-    setTimeout(() => recentPlanStarts.delete(lockKey), 3000);
-  }
-};
-
+// Chats, burbuja al mantener pulsado, Archivados y Sala en pantalla completa
 document.getElementById("btn-toggle-archived-view")?.addEventListener("click", () => {
   viewingArchivedChats = !viewingArchivedChats;
   renderConversationsList();
@@ -1764,9 +1905,10 @@ window.markChatReadFromSheet = async function (convId) {
 
 window.deleteChatFromInbox = async function (convId) {
   if (!confirm("¿Eliminar este chat de tu bandeja?")) return;
-  deletedChatIdsLocal.add(convId);
+  const nextDel = new Set(deletedChatIdsLocal);
+  nextDel.add(convId);
   pinnedChatIdsLocal.delete(convId);
-  saveLocalChatLists();
+  await persistDeletedChatsPB(nextDel);
   await hideChatIdPB(convId);
   try {
     await pb.collection("conversations").update(convId, { unread_for: "" });
@@ -1904,7 +2046,7 @@ function renderConversationsList() {
   if (!items.length) {
     listEl.innerHTML = viewingArchivedChats
       ? `<p class="wt-muted">No tienes chats archivados.</p>`
-      : `<p class="wt-muted">No tienes chats aún. Ve a <strong>Planes</strong> para responder a uno.</p>`;
+      : `<p class="wt-muted">No tienes chats aún. Ve a <strong>Planes</strong> y envía un mensaje.</p>`;
     return;
   }
 
