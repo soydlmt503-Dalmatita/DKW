@@ -1222,22 +1222,103 @@ async function routeUser() {
 }
 
 let googleResumeListenerAttached = false;
+let googleAuthPollingTimer = null;
+
+function stopGoogleAuthPolling() {
+  if (googleAuthPollingTimer) {
+    clearInterval(googleAuthPollingTimer);
+    googleAuthPollingTimer = null;
+  }
+}
+
+async function closeAuthBrowserSafely() {
+  try {
+    await window.Capacitor?.Plugins?.Browser?.close?.();
+  } catch (_) {}
+}
+
+async function syncAuthAndRoute() {
+  if (!pb.authStore.isValid) return false;
+  stopGoogleAuthPolling();
+  try {
+    await pb.collection("members").authRefresh();
+  } catch (_) {}
+  if (!pb.authStore.isValid) return false;
+  await closeAuthBrowserSafely();
+  await routeUser();
+  return true;
+}
+
+function startGoogleAuthPolling() {
+  stopGoogleAuthPolling();
+  let ticks = 0;
+  googleAuthPollingTimer = setInterval(async () => {
+    ticks += 1;
+    const welcomeScreen = document.getElementById("welcome-screen");
+    const isOnWelcome = welcomeScreen && !welcomeScreen.classList.contains("hidden");
+    if (!isOnWelcome || ticks > 60) {
+      stopGoogleAuthPolling();
+      return;
+    }
+    if (pb.authStore.isValid) {
+      await syncAuthAndRoute();
+    }
+  }, 500);
+}
 
 function attachGoogleResumeCheck() {
   if (googleResumeListenerAttached) return;
   googleResumeListenerAttached = true;
 
-  document.addEventListener("visibilitychange", async () => {
-    if (document.visibilityState !== "visible") return;
+  const checkAndEnterIfAuthenticated = async () => {
     const welcomeScreen = document.getElementById("welcome-screen");
     const isOnWelcome = welcomeScreen && !welcomeScreen.classList.contains("hidden");
     if (isOnWelcome && pb.authStore.isValid) {
-      try {
-        await window.Capacitor?.Plugins?.Browser?.close?.();
-      } catch (_) {}
-      await routeUser();
+      await syncAuthAndRoute();
     }
+  };
+
+  if (typeof pb?.authStore?.onChange === "function") {
+    pb.authStore.onChange(() => {
+      if (pb.authStore.isValid) {
+        checkAndEnterIfAuthenticated();
+      }
+    });
+  }
+
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState !== "visible") return;
+    await checkAndEnterIfAuthenticated();
   });
+
+  const browserPlugin = window.Capacitor?.Plugins?.Browser;
+  if (browserPlugin && typeof browserPlugin.addListener === "function") {
+    try {
+      browserPlugin.addListener("browserFinished", async () => {
+        setTimeout(async () => {
+          await checkAndEnterIfAuthenticated();
+        }, 200);
+      });
+    } catch (_) {}
+  }
+
+  const appPlugin = window.Capacitor?.Plugins?.App;
+  if (appPlugin && typeof appPlugin.addListener === "function") {
+    try {
+      appPlugin.addListener("appStateChange", async ({ isActive }) => {
+        if (isActive) {
+          await checkAndEnterIfAuthenticated();
+        }
+      });
+
+      appPlugin.addListener("appUrlOpen", async () => {
+        await closeAuthBrowserSafely();
+        setTimeout(async () => {
+          await checkAndEnterIfAuthenticated();
+        }, 200);
+      });
+    } catch (_) {}
+  }
 }
 
 attachGoogleResumeCheck();
@@ -1255,6 +1336,8 @@ document.getElementById("btn-start-google").addEventListener("click", async () =
 
   try {
     if (isNativeCapacitor) {
+      startGoogleAuthPolling();
+
       await pb.collection("members").authWithOAuth2({
         provider: "google",
         urlCallback: async (url) => {
@@ -1262,9 +1345,8 @@ document.getElementById("btn-start-google").addEventListener("click", async () =
         }
       });
 
-      try {
-        await window.Capacitor.Plugins.Browser.close();
-      } catch (_) {}
+      stopGoogleAuthPolling();
+      await closeAuthBrowserSafely();
     } else {
       await pb.collection("members").authWithOAuth2({
         provider: "google"
@@ -1272,14 +1354,12 @@ document.getElementById("btn-start-google").addEventListener("click", async () =
     }
 
     if (pb.authStore.isValid) {
-      await routeUser();
+      await syncAuthAndRoute();
     }
   } catch (err) {
+    stopGoogleAuthPolling();
     if (pb.authStore.isValid) {
-      try {
-        await window.Capacitor?.Plugins?.Browser?.close?.();
-      } catch (_) {}
-      await routeUser();
+      await syncAuthAndRoute();
       return;
     }
     welcomeError.textContent = "No se pudo iniciar sesión con Google.";

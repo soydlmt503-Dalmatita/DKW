@@ -88,47 +88,77 @@
       </div>
     </div>
 
-    <!-- BIENVENIDA -->
-    <section id="view-welcome" class="wt-auth-box">
-      <div class="wt-auth-card">
-        <div class="wt-logo-pill">DKW</div>
+<!-- BIENVENIDA -->
+    <section id="view-welcome" class="wt-auth-box tg-flow-view">
+      <div class="wt-auth-card tg-card">
+        <div class="wt-logo-pill tg-avatar-ring">DKW</div>
         <h1>DalmataklanWorld</h1>
         <p class="wt-muted">Planes reales, citas y chat directo (+18).</p>
-        <button type="button" id="btn-go-login-screen" class="wt-btn-pri full">Continuar con Google</button>
-        <button type="button" id="btn-go-rules-screen" class="wt-btn-sec full">Ver normas</button>
+        <div class="tg-action-stack">
+          <button type="button" id="btn-go-login-screen" class="wt-btn-pri full tg-pill-btn">
+            Entrar o crear cuenta con Google
+          </button>
+          <button type="button" id="btn-go-rules-screen" class="wt-btn-sec full tg-pill-btn">
+            Ver normas
+          </button>
+        </div>
         <p id="welcome-error" class="wt-err"></p>
       </div>
     </section>
 
-    <!-- INICIO CON GOOGLE -->
-    <section id="view-login" class="wt-auth-box hidden">
-      <div class="wt-auth-card">
-        <h2>Iniciar sesión</h2>
-        <p class="wt-muted">Usa tu cuenta de Google para entrar.</p>
-        <button type="button" id="btn-start-google" class="wt-btn-pri full">Continuar con Google</button>
-        <button type="button" id="btn-back-welcome" class="wt-btn-sec full">Volver</button>
+    <!-- INICIO CON GOOGLE (ESTILO TELEGRAM: ELEGIR ACCESO O CREAR CUENTA) -->
+    <section id="view-login" class="wt-auth-box tg-flow-view hidden">
+      <div class="wt-auth-card tg-card">
+        <div class="tg-step-topbar">
+          <button type="button" id="btn-back-welcome" class="tg-back-chip">← Atrás</button>
+          <span class="tg-step-tag">Paso 1 de 2</span>
+        </div>
+        <h2 id="tg-login-title">Tu cuenta de Google</h2>
+        <p id="tg-login-subtitle" class="wt-muted">
+          Si ya tienes cuenta entra directo; si es tu primera vez, te llevará a crear tu perfil (+18).
+        </p>
+        <div class="tg-mode-switch" role="tablist" aria-label="Modo de acceso">
+          <button type="button" id="btn-tg-mode-login" class="tg-mode-pill is-active">
+            Iniciar sesión
+          </button>
+          <button type="button" id="btn-tg-mode-signup" class="tg-mode-pill">
+            Crear cuenta
+          </button>
+        </div>
+        <button type="button" id="btn-start-google" class="wt-btn-pri full tg-pill-btn">
+          Continuar con Google
+        </button>
       </div>
     </section>
 
     <!-- NORMAS -->
-    <section id="view-rules" class="wt-auth-box hidden">
-      <div class="wt-auth-card">
+    <section id="view-rules" class="wt-auth-box tg-flow-view hidden">
+      <div class="wt-auth-card tg-card">
+        <div class="tg-step-topbar">
+          <button type="button" id="btn-rules-to-welcome" class="tg-back-chip">← Atrás</button>
+          <span class="tg-step-tag">Normas (+18)</span>
+        </div>
         <h2>Normas de convivencia</h2>
-        <ol class="wt-rules">
+        <ol class="wt-rules tg-rules-clean">
           <li>Solo para mayores de 18 años.</li>
           <li>Trato respetuoso en planes y mensajes.</li>
           <li>Sin spam, acoso ni enlaces engañosos.</li>
         </ol>
-        <button type="button" id="btn-rules-to-login" class="wt-btn-pri full">Entrar con Google</button>
-        <button type="button" id="btn-rules-to-welcome" class="wt-btn-sec full">Volver</button>
+        <button type="button" id="btn-rules-to-login" class="wt-btn-pri full tg-pill-btn">
+          Entrar con Google
+        </button>
       </div>
     </section>
 
     <!-- COMPLETAR PERFIL (+18) -->
-    <section id="view-profile" class="wt-auth-box hidden">
-      <div class="wt-auth-card">
+    <section id="view-profile" class="wt-auth-box tg-flow-view hidden">
+      <div class="wt-auth-card tg-card">
+        <div class="tg-step-topbar">
+          <span class="tg-step-tag">Paso 2 de 2 · Perfil</span>
+        </div>
         <h2>Completa tu perfil</h2>
-        <form id="profile-form" class="wt-form">
+        <p class="wt-muted">Así te verán en planes y chats de DalmataklanWorld.</p>
+        <form id="profile-form" class="wt-form tg-form-clean">
           <label>Nombre
             <input type="text" id="prof-name" class="wt-input allow-select" required maxlength="60" />
           </label>
@@ -154,7 +184,7 @@
             <input type="checkbox" id="prof-over18" required />
             <span>Confirmo que soy mayor de 18 años</span>
           </label>
-          <button type="submit" class="wt-btn-pri full">Guardar y entrar</button>
+          <button type="submit" class="wt-btn-pri full tg-pill-btn">Guardar y entrar</button>
         </form>
         <p id="profile-error" class="wt-err"></p>
       </div>
