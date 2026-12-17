@@ -1262,8 +1262,16 @@ document.getElementById("btn-request-otp")?.addEventListener("click", async () =
   if (statusEl) statusEl.textContent = "Enviando código a tu Gmail...";
 
   try {
-    const authReq = await pb.collection("members").requestOTP(email);
-    pendingOtpId = authReq?.otpId || null;
+    const res = await fetch(`${pb.baseUrl}/api/collections/members/request-otp`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ email })
+});
+const data = await res.json().catch(() => ({}));
+if (!res.ok) {
+  throw new Error(data?.message || `HTTP ${res.status}`);
+}
+pendingOtpId = data?.otpId || null;
     pendingOtpEmail = email;
 
     if (codeStep) codeStep.classList.remove("hidden");
@@ -1277,7 +1285,7 @@ document.getElementById("btn-request-otp")?.addEventListener("click", async () =
   } catch (err) {
     pendingOtpId = null;
     pendingOtpEmail = "";
-    if (errorEl) errorEl.textContent = "No se pudo enviar el código. Revisa tu correo o el servidor.";
+    errorEl.textContent = "No se pudo enviar el código: " + (err?.message || err?.status || "revisa tu correo o el servidor.");
     console.error(err);
   } finally {
     if (btnReq) btnReq.disabled = false;
@@ -1308,12 +1316,35 @@ document.getElementById("btn-verify-otp")?.addEventListener("click", async () =>
   try {
     let otpId = pendingOtpId;
     if (!otpId && email) {
-      const authReq = await pb.collection("members").requestOTP(email);
-      otpId = authReq?.otpId || null;
-      pendingOtpId = otpId;
-    }
+    let otpId = pendingOtpId;
+        if (!otpId && email) {
+          const otpRes = await fetch(`${pb.baseUrl}/api/collections/members/request-otp`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email })
+          });
+          const otpData = await otpRes.json().catch(() => ({}));
+          if (!otpRes.ok) {
+            throw new Error(otpData?.message || `HTTP ${otpRes.status}`);
+          }
+          otpId = otpData?.otpId || null;
+          pendingOtpId = otpId;
+        }
+        
+        const verifyRes = await fetch(`${pb.baseUrl}/api/collections/members/auth-with-otp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ otpId, password: code })
+        });
+        const verifyData = await verifyRes.json().catch(() => ({}));
+        if (!verifyRes.ok) {
+          throw new Error(verifyData?.message || `HTTP ${verifyRes.status}`);
+        }
+        if (verifyData?.token && verifyData?.record) {
+          pb.authStore.save(verifyData.token, verifyData.record);
+        }
+      }
 
-    await pb.collection("members").authWithOTP(otpId, code);
     pendingOtpId = null;
     pendingOtpEmail = "";
     if (statusEl) statusEl.textContent = "";
