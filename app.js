@@ -1262,6 +1262,17 @@ document.getElementById("btn-request-otp")?.addEventListener("click", async () =
   if (statusEl) statusEl.textContent = "Enviando código a tu Gmail...";
 
   try {
+    const tempPass = crypto.randomUUID() + "A1!";
+await fetch(`${pb.baseUrl}/api/collections/members/records`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    email,
+    password: tempPass,
+    passwordConfirm: tempPass
+  })
+}).catch(() => {});
+
     const res = await fetch(`${pb.baseUrl}/api/collections/members/request-otp`, {
   method: "POST",
   headers: { "Content-Type": "application/json" },
