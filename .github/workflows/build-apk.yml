@@ -17,6 +17,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '24'
+          cache: 'npm'
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -24,9 +25,12 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Setup Gradle and cache
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Install dependencies, prepare dist and sync Capacitor
         run: |
-          npm install
+          npm ci || npm install
           mkdir -p dist
           cp index.html styles.css app.js dist/
           cp sw.js icon-192.png icon-512.png dist/ 2>/dev/null || true
