@@ -1478,7 +1478,13 @@ function formatPublishedTime(createdIso) {
   if (!createdIso) return "";
   const d = new Date(createdIso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return d. toLocaleString([], {
+    day: "2-digit",
+    month: "2-digit",
+    year: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
 }
 
 function formatPlanCardHTML(plan) {
@@ -1500,7 +1506,7 @@ function formatPlanCardHTML(plan) {
           ${renderAvatarHTML(owner, rawHandle, "wt-avatar-sm")}
           <strong>@${escapeHTML(rawHandle)}${agePart}</strong>
         </div>
-        <span class="wt-muted">${escapeHTML(plan.category || "Plan")} · ${chem}%</span>
+        <span class="wt-muted">${escapeHTML(plan.category || "plan")}${!isMine && chem ? ` · ${chem}` : ""}</span>
       </div>
       <div style="font-size:0.98rem;font-weight:700;">${escapeHTML(plan.title)}</div>
       <p style="font-size:0.88rem;line-height:1.38;">${escapeHTML(plan.description)}</p>
@@ -1911,7 +1917,13 @@ async function loadAllPlans() {
       sort: "-created",
       expand: "owner",
     });
-    cachedPlans = res.items || [];
+    const me = pb.authStore.model?.id;
+    cachedPlans = (res.items || []).sort((a, b) => {
+      const aMine = me && a.owner === me ? 1 : 0;
+      const bMine = me && b.owner === me ? 1 : 0;
+      if (aMine !== bMine) return bMine - aMine;
+      return new Date(b.created || 0) - new Date(a.created || 0);
+    });
     await syncUserPreferencesFromPB();
     renderFilteredPlans();
   } catch (err) {
@@ -1952,8 +1964,13 @@ document.getElementById("create-plan-form")?.addEventListener("submit", async (e
 
 window.deleteMyPlan = async function (planId) {
   if (!confirm("¿Eliminar este plan?")) return;
-  await pb.collection("plans").delete(planId);
-  await loadAllPlans();
+  try {
+    await pb.collection("plans").delete(planId);
+    await loadAllPlans();
+  } catch (err) {
+    alert("No se pudo eliminar el plan: " + (err?.message || err));
+    console.error(err);
+  }
 };
 
 // Chats, burbuja al mantener pulsado, Archivados y Sala en pantalla completa
@@ -2000,15 +2017,41 @@ window.markChatReadFromSheet = async function (convId) {
 };
 
 window.deleteChatFromInbox = async function (convId) {
-  if (!confirm("¿Eliminar este chat de tu bandeja?")) return;
-  const nextDel = new Set(deletedChatIdsLocal);
-  nextDel.add(convId);
-  pinnedChatIdsLocal.delete(convId);
-  await persistDeletedChatsPB(nextDel);
-  await hideChatIdPB(convId);
+  if (!confirm("¿Eliminar este chat de forma permanente?")) return;
+
   try {
-    await pb.collection("conversations").update(convId, { unread_for: "" });
-  } catch (_) {}
+    let page = 1;
+    while (true) {
+      const batch = await pb.collection("messages").getList(page, 100, {
+        filter: `conversation = "${convId}"`,
+      });
+      if (!batch.items || !batch.items.length) break;
+      for (const msg of batch.items) {
+        try {
+          await pb.collection("messages").delete(msg.id);
+        } catch (_) {}
+      }
+      if (batch.items.length < 100) break;
+      page += 1;
+    }
+    await pb.collection("conversations").delete(convId);
+  } catch (err) {
+    alert("No se pudo eliminar el chat en PocketBase: " + (err.message || err));
+    console.error(err);
+    return;
+  }
+
+  cachedConversations = cachedConversations.filter((c) => c.id !== convId);
+  pinnedChatIdsLocal.delete(convId);
+  deletedChatIdsLocal.delete(convId);
+  saveLocalChatLists();
+  await persistDeletedChatsPB(deletedChatIdsLocal);
+
+  if (activeConversationId === convId) {
+    activeConversationId = null;
+    showView("messages");
+  }
+
   window.closeChatContextSheet();
   renderConversationsList();
   await refreshUnreadCount();
@@ -2196,7 +2239,7 @@ async function loadConversations() {
 function showRealRemoteTyping(handle) {
   const el = document.getElementById("chat-typing-indicator");
   if (!el) return;
-  el.textContent = `${handle ? `@${handle}` : "escribiendo"}...`;
+  el.textContent = "escribiendo...";
   el.classList.remove("hidden");
   clearTimeout(remoteTypingTimer);
   remoteTypingTimer = setTimeout(() => el.classList.add("hidden"), 2400);
@@ -2277,14 +2320,18 @@ function parseQuotedPrefix(bodyText) {
 
 async function renderMessages(convId) {
   const box = document.getElementById("chat-messages");
-  const me = pb.authStore.model.id;
+  const me = pb.authStore?.model?.id;
+  if (!box || !convId || !me) return;
 
-  const res = await pb.collection("messages").getList(1, 60, {
-    filter: `conversation = "${convId}"`,
-    sort: "created",
+  const res = await pb.collection("messages").getList(1, 300, {
+    filter: `conversation = "${convId}" && body != "__DKW_TYPING__"`,
+    sort: "-created",
   });
 
-  const visibleMsgs = (res.items || []).filter((m) => m && m.body && m.body !== "__DKW_TYPING__");
+  const visibleMsgs = (res.items || [])
+    .filter((m) => m && (m.body || m.audio) && m.body !== "__DKW_TYPING__")
+    .reverse();
+
   lastRenderedMessages = visibleMsgs;
 
   if (!visibleMsgs.length) {
@@ -2295,7 +2342,9 @@ async function renderMessages(convId) {
   box.innerHTML = visibleMsgs
     .map((m) => {
       const mine = m.sender === me;
-      const time = new Date(m.created).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const time = m.created
+        ? new Date(m.created).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        : "";
       const checkHTML = mine
         ? m.read === true
           ? ` <span class="wt-check-seen">✓✓</span>`
@@ -2307,14 +2356,31 @@ async function renderMessages(convId) {
       const myPicked = getUserReactionForMessage(m);
       const summaryEmoji = myPicked || allEmojis[0] || "";
       const summaryCount = allEmojis.length || (myPicked ? 1 : 0);
-      const { quote, cleanBody } = parseQuotedPrefix(m.body);
+      const { quote, cleanBody } = parseQuotedPrefix(m.body || "");
       const translated = m.translation || "";
+      const audioUrl = m.audio
+      ? `${String(pb.baseUrl || window.location.origin).replace(/\/+$/, "")}/api/files/messages/${m.id}/${m.audio}`
+      : "";
+      const voiceId = `vp_${String(m.id || Math.random()).replace(/[^a-zA-Z0-9_-]/g, "")}`;
 
+      const audioPlayerHTML = audioUrl
+      ? `
+       <div class="ios-voice-player" data-voice-src="${escapeHTML(audioUrl)}" data-voice-id="${voiceId}">
+          <button type="button" class="ios-voice-btn" aria-label="Reproducir o pausar nota de voz">
+            <span class="ios-voice-icon">▶</span>
+          </button>
+       <div class="ios-voice-wave" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+         </div>
+      </div>
+   `
+  : "";
       return `
         <div class="wt-msg-wrap ${mine ? "mine" : "theirs"}">
           ${quote ? `<div class="wt-quote">↩ "${escapeHTML(quote)}"</div>` : ""}
           <div class="wt-bubble ${mine ? "mine" : "theirs"}" ondblclick="handleDoubleTapMessage(event, '${m.id}')">
             <div>${escapeHTML(cleanBody)}</div>
+            ${audioPlayerHTML}
             ${translated ? `<div class="wt-trans-box">🌐 ${escapeHTML(translated)}</div>` : ""}
             <div class="wt-msg-meta">
               <span>${time}${checkHTML}</span>
@@ -2339,7 +2405,6 @@ async function renderMessages(convId) {
 
   box.scrollTop = box.scrollHeight;
 }
-
 document.getElementById("btn-chat-options")?.addEventListener("click", () => {
   document.getElementById("chat-options-drawer")?.classList.toggle("hidden");
 });
@@ -2415,6 +2480,103 @@ document.getElementById("chat-input")?.addEventListener("input", () => {
   })();
 });
 
+let voiceRecorder = null;
+let voiceChunks = [];
+let voiceStopTimer = null;
+
+async function sendVoiceNoteToPB(audioBlob, durationSec = 0, labelOverride = "") {
+  const me = pb.authStore?.model?.id;
+  if (!audioBlob || !activeConversationId || !me) return;
+  const ext = audioBlob.type.includes("mp4") ? "m4a" : "webm";
+  const file = new File([audioBlob], `voz_${Date.now()}.${ext}`, {
+    type: audioBlob.type || "audio/webm",
+  })
+  const formData = new FormData();
+  formData.append("conversation", activeConversationId);
+  formData.append("sender", me);
+  formData.append("body", "");
+  formData.append("audio", file);
+  await pb.collection("messages").create(formData);
+
+  try {
+    const conv = await pb.collection("conversations").getOne(activeConversationId);
+    const receiver = conv.user_a === me ? conv.user_b : conv.user_a;
+    await pb.collection("conversations").update(activeConversationId, {
+      last_message: labelOverride || "🎤 Nota de voz",
+      last_sender: me,
+      unread_for: receiver,
+    });
+  } catch (_) {}
+
+  if (typeof renderMessages === "function" && activeConversationId) {
+    await renderMessages(activeConversationId);
+  }
+}
+
+let voiceStartTime = 0;
+
+function formatDurationSec(totalSec) {
+  const s = Math.max(0, Math.round(Number(totalSec) || 0));
+  const mins = Math.floor(s / 60);
+  const secs = s % 60;
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
+document.getElementById("btn-record-voice")?.addEventListener("click", async () => {
+  const btn = document.getElementById("btn-record-voice");
+  if (!activeConversationId) return;
+
+  if (voiceRecorder && voiceRecorder.state === "recording") {
+    clearTimeout(voiceStopTimer);
+    voiceRecorder.stop();
+    return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+      ? "audio/webm;codecs=opus"
+      : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
+
+    voiceChunks = [];
+    voiceRecorder = new MediaRecorder(stream, {
+      ...(mimeType ? { mimeType } : {}),
+      audioBitsPerSecond: 24000,
+    });
+
+    voiceRecorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) voiceChunks.push(ev.data);
+    };
+
+    voiceRecorder.onstop = async () => {
+      clearTimeout(voiceStopTimer);
+      stream.getTracks().forEach((t) => t.stop());
+      if (btn) btn.textContent = "🎤";
+      const realSeconds = voiceStartTime
+        ? Math.max(1, Math.min(30, Math.round((Date.now() - voiceStartTime) / 1000)))
+        : 1;
+      voiceStartTime = 0;
+      const blob = new Blob(voiceChunks, { type: voiceRecorder.mimeType || "audio/webm" });
+      voiceChunks = [];
+      if (blob.size > 0) {
+        await sendVoiceNoteToPB(blob, realSeconds, "");
+      }
+    };
+
+    voiceStartTime = Date.now();
+    voiceRecorder.start();
+    if (btn) btn.textContent = "⏹️";
+    voiceStopTimer = setTimeout(() => {
+      if (voiceRecorder && voiceRecorder.state === "recording") {
+        voiceRecorder.stop();
+      }
+    }, 30000);
+  } catch (err) {
+    if (btn) btn.textContent = "🎤";
+    alert("No se pudo acceder al micrófono: " + (err?.message || err));
+  }
+});
+
 document.getElementById("chat-send-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!activeConversationId) return;
@@ -2445,6 +2607,13 @@ document.getElementById("chat-send-form")?.addEventListener("submit", async (e) 
       last_sender: me,
       unread_for: receiver,
     });
+    try {
+      if (typeof renderMessages === "function" && activeConversationId) {
+        await renderMessages(activeConversationId);
+      }
+    } catch (refreshErr) {
+      console.error(refreshErr);
+    }
   } catch (err) {
     alert("No se pudo enviar el mensaje.");
     console.error(err);
@@ -2456,3 +2625,63 @@ if (!pb.authStore.isValid || !pb.authStore.model) {
 }
 
 routeUser();
+
+(() => {
+  if (window.__iosVoicePlayerBound) return;
+  window.__iosVoicePlayerBound = true;
+
+  let activeAudio = null;
+  let activePlayer = null;
+
+  function setPlayingUI(player, playing) {
+    if (!player) return;
+    player.classList.toggle("is-playing", playing);
+    const icon = player.querySelector(".ios-voice-icon");
+    if (icon) icon.textContent = playing ? "❚❚" : "▶";
+  }
+
+  function stopVoice() {
+    if (activeAudio) {
+      try {
+        activeAudio.pause();
+        activeAudio.currentTime = 0;
+      } catch (_) {}
+      activeAudio = null;
+    }
+    if (activePlayer) {
+      setPlayingUI(activePlayer, false);
+      activePlayer = null;
+    }
+  }
+
+  document.addEventListener("click", (ev) => {
+    const btn = ev.target.closest(".ios-voice-btn");
+    if (!btn) return;
+
+    const player = btn.closest(".ios-voice-player");
+    const src = player?.getAttribute("data-voice-src");
+    if (!player || !src) return;
+
+    if (activePlayer === player && activeAudio && !activeAudio.paused) {
+      stopVoice();
+      return;
+    }
+
+    stopVoice();
+
+    const audio = new Audio(src);
+    audio.preload = "auto";
+    audio.playsInline = true;
+
+    activeAudio = audio;
+    activePlayer = player;
+    setPlayingUI(player, true);
+
+    audio.addEventListener("ended", stopVoice, { once: true });
+    audio.addEventListener("error", stopVoice, { once: true });
+
+    audio.play().catch(() => {
+      stopVoice();
+    });
+  });
+})();

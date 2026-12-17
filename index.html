@@ -11,6 +11,8 @@
 </head>
 <body style="background-color: #111b21;color:#e9edef;" class="dkw-no-select">
   <div id="dkw-viewport" class="wt-shell">
+
+
     <!-- BARRA SUPERIOR FIJA -->
     <header id="wt-topbar" class="wt-topbar hidden">
       <div class="wt-top-left">
@@ -26,10 +28,11 @@
       </div>
     </header>
 
+
     <!-- MENÚ DESPLEGABLE -->
     <div id="wt-more-sheet" class="wt-sheet hidden">
       <div class="wt-sheet-head">
-        <strong>Secciones DKW</strong>
+        <strong>Secciones-DKW</strong>
         <button type="button" id="btn-close-more" class="wt-x-btn">✕</button>
       </div>
       <div class="wt-sheet-grid">
@@ -38,7 +41,6 @@
         <button type="button" class="wt-sheet-item" data-go="roulette">🎲 Ruleta</button>
         <button type="button" class="wt-sheet-item" data-go="myPlans">📌 Guardados</button>
         <button type="button" class="wt-sheet-item" data-go="ecosystem">🌐 Ecosistema DKW</button>
-        <button type="button" class="wt-sheet-item" data-go="rules">📜 Normas</button>
       </div>
     </div>
 
@@ -81,7 +83,7 @@
     <div id="wt-member-modal" class="wt-modal-backdrop hidden">
       <div class="wt-modal-card">
         <div class="wt-sheet-head">
-          <strong>Perfil del miembro</strong>
+          <strong>Perfil del usuario</strong>
           <button type="button" id="btn-close-member-modal" class="wt-x-btn">✕</button>
         </div>
         <div id="wt-member-modal-body"></div>
@@ -98,7 +100,7 @@
         <div class="dkw-hero-panel">
           <div class="dkw-hero-tag">+18</div>
           <div class="dkw-hero-title">Planes, citas y chat</div>
-          <div class="dkw-hero-sub">Entra escribiendo tu Gmail y el código que te llega</div>
+          <div class="dkw-hero-sub">Entra con tu correo electrónico y ingresa el código de verificación</div>
         </div>
 
         <div class="dkw-section-label">Acceso con código por Gmail</div>
@@ -114,7 +116,7 @@
             />
           </label>
           <button type="button" id="btn-request-otp" class="dkw-google-cta">
-            Pedir código
+            Solicitar código
           </button>
 
           <div id="otp-code-step" class="hidden" style="display:flex;flex-direction:column;gap:8px;padding-top:4px;">
@@ -359,7 +361,8 @@
       <div id="chat-messages" class="wt-stream-full"></div>
 
       <form id="chat-send-form" class="wt-composer">
-        <input type="text" id="chat-input" class="allow-select" placeholder="Escribe un mensaje..." autocomplete="off" required />
+        <input type="text" id="chat-input" class="allow-select" placeholder="Escribe un mensaje..." autocomplete="off" />
+        <button type="button" id="btn-record-voice" class="wt-btn-sec" title="Grabar nota de voz">🎤</button>
         <button type="submit" class="wt-send-circle">➤</button>
       </form>
     </section>
