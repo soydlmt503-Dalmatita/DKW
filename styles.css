@@ -1066,117 +1066,178 @@ label {
   padding: 4px 10px;
 }
 
-/* PANTALLA DE INICIO ESTILO iOS / APPLE + TELEGRAM */
-.ios-auth-screen {
+/* PANTALLA DE ACCESO DKW (ESTILO LIMPIO POR APARTADOS iOS / APPLE + TELEGRAM) */
+.dkw-access-screen {
   min-height: 100dvh;
   width: 100%;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: calc(env(safe-area-inset-top, 20px) + 32px) 22px calc(env(safe-area-inset-bottom, 20px) + 24px);
-  background: radial-gradient(circle at 50% 0%, rgba(51, 144, 236, 0.16), transparent 55%), #0b141a;
-  color: #e9edef;
+  padding: calc(env(safe-area-inset-top, 16px) + 28px) 20px calc(env(safe-area-inset-bottom, 16px) + 24px);
+  background: radial-gradient(circle at 50% 0%, rgba(51, 144, 236, 0.16), transparent 55%), var(--wt-bg);
+  color: var(--wt-text);
 }
 
-.ios-auth-top {
+.dkw-access-header {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
+  justify-content: center;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 10px;
 }
 
-.ios-back-link {
+.dkw-back-btn {
   position: absolute;
   left: 0;
-  top: -12px;
+  top: 50%;
+  transform: translateY(-50%);
   background: transparent;
   border: none;
-  color: #53bdeb;
+  color: var(--wt-check);
   font-size: 0.96rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   padding: 6px 4px;
 }
 
-.ios-dkw-badge {
-  width: 74px;
-  height: 74px;
-  border-radius: 22px;
+.dkw-brand-mark {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
   display: grid;
   place-items: center;
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   color: #ffffff;
-  background: linear-gradient(145deg, #1f2c34, #111b21);
+  background: linear-gradient(145deg, var(--wt-card-2), var(--wt-header));
   border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
 }
 
-.ios-auth-kicker {
-  font-size: 0.92rem;
-  color: #8696a0;
-  letter-spacing: 0.01em;
-}
-
-.ios-auth-center {
+.dkw-access-sections {
+  width: 100%;
+  max-width: 420px;
+  margin: 20px auto;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  width: 100%;
-  max-width: 420px;
-  margin: 24px auto;
 }
 
-.ios-feature-pill {
+.dkw-section-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--wt-muted);
+  padding: 0 4px;
+  margin-top: 6px;
+}
+
+.dkw-hero-panel {
+  padding: 18px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(0, 168, 132, 0.22), rgba(51, 144, 236, 0.22)), var(--wt-card);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+}
+
+.dkw-hero-tag {
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.dkw-hero-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 4px;
+}
+
+.dkw-hero-sub {
+  font-size: 0.85rem;
+  color: rgba(233, 237, 239, 0.82);
+}
+
+.dkw-rows-card {
+  border-radius: 16px;
+  background: var(--wt-card);
+  border: 1px solid var(--wt-line);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.dkw-row-item {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 13px 16px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  gap: 12px;
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--wt-line);
 }
 
-.ios-feature-icon {
-  font-size: 1.25rem;
-  width: 34px;
-  height: 34px;
+.dkw-row-item:last-child {
+  border-bottom: none;
+}
+
+.dkw-row-icon {
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.06);
+  font-size: 1.15rem;
+  background: var(--wt-card-2);
   flex-shrink: 0;
 }
 
-.ios-feature-pill strong {
-  display: block;
-  font-size: 0.94rem;
-  font-weight: 600;
-  color: #e9edef;
+.dkw-row-text {
+  flex: 1;
+  min-width: 0;
 }
 
-.ios-feature-pill span {
+.dkw-row-text strong {
   display: block;
-  font-size: 0.82rem;
-  color: #8696a0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--wt-text);
+}
+
+.dkw-row-text span {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--wt-muted);
   margin-top: 2px;
 }
 
-.ios-auth-bottom {
+.dkw-row-chevron {
+  font-size: 1.25rem;
+  color: var(--wt-muted);
+  flex-shrink: 0;
+}
+
+.dkw-access-footer {
   width: 100%;
   max-width: 420px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   text-align: center;
 }
 
-.ios-google-btn {
+.dkw-google-cta {
   width: 100%;
   min-height: 50px;
   border: none;
@@ -1190,14 +1251,14 @@ label {
   transition: transform 0.14s ease, opacity 0.14s ease;
 }
 
-.ios-google-btn:active {
+.dkw-google-cta:active {
   transform: scale(0.98);
   opacity: 0.92;
 }
 
-.ios-legal-inline {
+.dkw-rules-note {
   font-size: 0.78rem;
   line-height: 1.4;
-  color: #8696a0;
-  padding: 0 8px;
+  color: var(--wt-muted);
+  padding: 0 6px;
 }

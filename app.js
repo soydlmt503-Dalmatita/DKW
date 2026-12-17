@@ -538,7 +538,7 @@ window.openMemberProfileModal = async function (memberId, fallbackOwner) {
   wtMemberModal.classList.remove("hidden");
 };
 
-document.getElementById("btn-close-member-modal").addEventListener("click", () => {
+document.getElementById("btn-close-member-modal")?.addEventListener("click", () => {
   wtMemberModal.classList.add("hidden");
 });
 
@@ -549,15 +549,15 @@ document.getElementById("chat-room-peer-trigger")?.addEventListener("click", () 
 });
 
 // Menú superior
-document.getElementById("btn-top-more").addEventListener("click", () => {
+document.getElementById("btn-top-more")?.addEventListener("click", () => {
   wtMoreSheet.classList.toggle("hidden");
 });
 
-document.getElementById("btn-close-more").addEventListener("click", () => {
+document.getElementById("btn-close-more")?.addEventListener("click", () => {
   wtMoreSheet.classList.add("hidden");
 });
 
-document.getElementById("wt-brand-title").addEventListener("click", async () => {
+document.getElementById("wt-brand-title")?.addEventListener("click", async () => {
   wtMoreSheet.classList.add("hidden");
   viewingArchivedChats = false;
   showView("messages");
@@ -565,7 +565,7 @@ document.getElementById("wt-brand-title").addEventListener("click", async () => 
   await refreshUnreadCount();
 });
 
-document.getElementById("btn-top-dm").addEventListener("click", async () => {
+document.getElementById("btn-top-dm")?.addEventListener("click", async () => {
   wtMoreSheet.classList.add("hidden");
   viewingArchivedChats = false;
   showView("messages");
@@ -628,13 +628,13 @@ function closeQuickMsgModal() {
   document.getElementById("wt-quick-msg-status").textContent = "";
 }
 
-document.getElementById("btn-close-quick-msg").addEventListener("click", closeQuickMsgModal);
-document.getElementById("btn-cancel-quick-msg").addEventListener("click", closeQuickMsgModal);
+document.getElementById("btn-close-quick-msg")?.addEventListener("click", closeQuickMsgModal);
+document.getElementById("btn-cancel-quick-msg")?.addEventListener("click", closeQuickMsgModal);
 
-document.getElementById("btn-send-quick-msg").addEventListener("click", async () => {
+document.getElementById("btn-send-quick-msg")?.addEventListener("click", async () => {
   if (!quickMsgContext || isSendingQuickMsg || !pb.authStore.model) return;
   const me = pb.authStore.model.id;
-  const { planId, ownerId, planTitle } = quickMsgContext;
+  const { planId, ownerId } = quickMsgContext;
   const inputEl = document.getElementById("wt-quick-msg-input");
   const statusEl = document.getElementById("wt-quick-msg-status");
   const text = (inputEl.value || "").trim();
@@ -784,11 +784,11 @@ window.openForwardForMessage = async function (msgId) {
   });
 };
 
-document.getElementById("btn-close-forward-modal").addEventListener("click", () => {
+document.getElementById("btn-close-forward-modal")?.addEventListener("click", () => {
   wtForwardModal.classList.add("hidden");
 });
 
-document.getElementById("btn-forward-copy").addEventListener("click", async () => {
+document.getElementById("btn-forward-copy")?.addEventListener("click", async () => {
   if (!forwardPayload) return;
   const note = (document.getElementById("wt-forward-note").value || "").trim();
   const full = `${note ? `${note} — ` : ""}${forwardPayload.forwardText}`;
@@ -798,7 +798,7 @@ document.getElementById("btn-forward-copy").addEventListener("click", async () =
   } catch (_) {}
 });
 
-document.getElementById("btn-confirm-forward").addEventListener("click", async () => {
+document.getElementById("btn-confirm-forward")?.addEventListener("click", async () => {
   const statusEl = document.getElementById("wt-forward-status");
   if (!forwardPayload || !pb.authStore.model) return;
   if (!selectedForwardTargets.size) {
@@ -1027,7 +1027,7 @@ window.quoteMessageById = function (msgId) {
   document.getElementById("chat-input")?.focus();
 };
 
-document.getElementById("btn-cancel-reply").addEventListener("click", () => {
+document.getElementById("btn-cancel-reply")?.addEventListener("click", () => {
   replyingToMessage = null;
   document.getElementById("reply-preview-banner")?.classList.add("hidden");
 });
@@ -1137,14 +1137,15 @@ function showView(viewName) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-document.getElementById("btn-go-login-screen").addEventListener("click", () => {
-  document.getElementById("welcome-error").textContent = "";
+document.getElementById("btn-go-login-screen")?.addEventListener("click", () => {
+  const errEl = document.getElementById("welcome-error");
+  if (errEl) errEl.textContent = "";
   showView("login");
 });
-document.getElementById("btn-back-welcome").addEventListener("click", () => showView("welcome"));
-document.getElementById("btn-go-rules-screen").addEventListener("click", () => showView("rules"));
-document.getElementById("btn-rules-to-login").addEventListener("click", () => showView("login"));
-document.getElementById("btn-rules-to-welcome").addEventListener("click", () => showView("welcome"));
+document.getElementById("btn-back-welcome")?.addEventListener("click", () => showView("welcome"));
+document.getElementById("btn-go-rules-screen")?.addEventListener("click", () => showView("rules"));
+document.getElementById("btn-rules-to-login")?.addEventListener("click", () => showView("login"));
+document.getElementById("btn-rules-to-welcome")?.addEventListener("click", () => showView("welcome"));
 
 async function refreshUnreadCount() {
   if (!pb.authStore.isValid || !pb.authStore.model) {
@@ -1196,7 +1197,6 @@ async function routeUser() {
     showView("welcome");
     return;
   }
-
   const user = pb.authStore.model;
   if (!hasCompletedProfile(user)) {
     document.getElementById("prof-name").value = user.name || "";
@@ -1254,7 +1254,7 @@ function startGoogleAuthPolling() {
   let ticks = 0;
   googleAuthPollingTimer = setInterval(async () => {
     ticks += 1;
-    const welcomeScreen = document.getElementById("welcome-screen");
+    const welcomeScreen = views.welcome || document.getElementById("view-welcome");
     const isOnWelcome = welcomeScreen && !welcomeScreen.classList.contains("hidden");
     if (!isOnWelcome || ticks > 60) {
       stopGoogleAuthPolling();
@@ -1271,7 +1271,7 @@ function attachGoogleResumeCheck() {
   googleResumeListenerAttached = true;
 
   const checkAndEnterIfAuthenticated = async () => {
-    const welcomeScreen = document.getElementById("welcome-screen");
+    const welcomeScreen = views.welcome || document.getElementById("view-welcome");
     const isOnWelcome = welcomeScreen && !welcomeScreen.classList.contains("hidden");
     if (isOnWelcome && pb.authStore.isValid) {
       await syncAuthAndRoute();
@@ -1323,9 +1323,9 @@ function attachGoogleResumeCheck() {
 
 attachGoogleResumeCheck();
 
-document.getElementById("btn-start-google").addEventListener("click", async () => {
+document.getElementById("btn-start-google")?.addEventListener("click", async () => {
   const welcomeError = document.getElementById("welcome-error");
-  welcomeError.textContent = "";
+  if (welcomeError) welcomeError.textContent = "";
 
   const isNativeCapacitor = Boolean(
     window.Capacitor &&
@@ -1362,12 +1362,12 @@ document.getElementById("btn-start-google").addEventListener("click", async () =
       await syncAuthAndRoute();
       return;
     }
-    welcomeError.textContent = "No se pudo iniciar sesión con Google.";
+    if (welcomeError) welcomeError.textContent = "No se pudo iniciar sesión con Google.";
     console.error(err);
   }
 });
 
-document.getElementById("profile-form").addEventListener("submit", async (e) => {
+document.getElementById("profile-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const profileError = document.getElementById("profile-error");
   profileError.textContent = "";
@@ -1408,54 +1408,54 @@ document.getElementById("profile-form").addEventListener("submit", async (e) => 
 });
 
 // Pestañas inferiores
-navMessages.addEventListener("click", async () => {
+navMessages?.addEventListener("click", async () => {
   viewingArchivedChats = false;
   showView("messages");
   await loadConversations();
   await refreshUnreadCount();
 });
 
-navPlans.addEventListener("click", async () => {
+navPlans?.addEventListener("click", async () => {
   showView("plans");
   await loadAllPlans();
 });
 
-navDiscover.addEventListener("click", async () => {
+navDiscover?.addEventListener("click", async () => {
   if (!cachedPlans.length) await loadAllPlans();
   discoverIndex = 0;
   showView("discover");
   renderDiscoverStage();
 });
 
-navCreate.addEventListener("click", () => {
+navCreate?.addEventListener("click", () => {
   document.getElementById("create-plan-msg").textContent = "";
   showView("createPlan");
 });
 
-navProfile.addEventListener("click", () => {
+navProfile?.addEventListener("click", () => {
   showView("myProfile");
   renderMyProfileSection();
 });
 
-document.getElementById("btn-discover-back-plans").addEventListener("click", async () => {
+document.getElementById("btn-discover-back-plans")?.addEventListener("click", async () => {
   showView("plans");
   await loadAllPlans();
 });
 
-document.getElementById("btn-myplans-create").addEventListener("click", () => showView("createPlan"));
-document.getElementById("btn-refresh-plans").addEventListener("click", loadAllPlans);
-document.getElementById("btn-refresh-chats").addEventListener("click", async () => {
+document.getElementById("btn-myplans-create")?.addEventListener("click", () => showView("createPlan"));
+document.getElementById("btn-refresh-plans")?.addEventListener("click", loadAllPlans);
+document.getElementById("btn-refresh-chats")?.addEventListener("click", async () => {
   await loadConversations();
   await refreshUnreadCount();
 });
 
-document.getElementById("btn-back-chats").addEventListener("click", async () => {
+document.getElementById("btn-back-chats")?.addEventListener("click", async () => {
   showView("messages");
   await loadConversations();
   await refreshUnreadCount();
 });
 
-document.getElementById("btn-logout").addEventListener("click", async () => {
+document.getElementById("btn-logout")?.addEventListener("click", async () => {
   await pingPresenceInPB(true);
   if (presenceInterval) clearInterval(presenceInterval);
   if (unsubscribeMessages) unsubscribeMessages();
@@ -1539,7 +1539,7 @@ window.onToggleSavePlan = async function (planId) {
   if (!views.trends.classList.contains("hidden")) renderTrendsSection();
 };
 
-document.getElementById("plan-search").addEventListener("input", renderFilteredPlans);
+document.getElementById("plan-search")?.addEventListener("input", renderFilteredPlans);
 
 document.querySelectorAll("#category-chips .wt-chip").forEach((chip) => {
   chip.addEventListener("click", () => {
@@ -1583,7 +1583,7 @@ document.querySelectorAll("#discover-mood-chips .wt-chip").forEach((chip) => {
   });
 });
 
-document.getElementById("btn-toggle-duel-mode").addEventListener("click", (e) => {
+document.getElementById("btn-toggle-duel-mode")?.addEventListener("click", (e) => {
   duelModeEnabled = !duelModeEnabled;
   e.currentTarget.textContent = duelModeEnabled ? "Carta" : "Duelo";
   renderDiscoverStage();
@@ -1637,11 +1637,11 @@ function renderDiscoverStage() {
       </div>
     </div>
   `;
-  document.getElementById("btn-disc-skip").addEventListener("click", () => {
+  document.getElementById("btn-disc-skip")?.addEventListener("click", () => {
     discoverIndex += 1;
     renderDiscoverStage();
   });
-  document.getElementById("btn-disc-chat").addEventListener("click", () => {
+  document.getElementById("btn-disc-chat")?.addEventListener("click", () => {
     window.openQuickMessageFromPlan(plan.id, plan.owner, plan.title);
   });
 }
@@ -1673,7 +1673,7 @@ function renderMissionsSection() {
     .join("");
 }
 
-document.getElementById("btn-new-mission-pack").addEventListener("click", () => {
+document.getElementById("btn-new-mission-pack")?.addEventListener("click", () => {
   missionOffset += 1;
   renderMissionsSection();
 });
@@ -1687,7 +1687,7 @@ window.useMissionInCreate = function (idx) {
   showView("createPlan");
 };
 
-document.getElementById("btn-trends-refresh").addEventListener("click", renderTrendsSection);
+document.getElementById("btn-trends-refresh")?.addEventListener("click", renderTrendsSection);
 
 function renderTrendsSection() {
   const chips = document.getElementById("trends-country-chips");
@@ -1726,14 +1726,14 @@ function spinWheel(badge) {
   w.classList.add("spinning");
 }
 
-document.getElementById("btn-spin-idea").addEventListener("click", () => {
+document.getElementById("btn-spin-idea")?.addEventListener("click", () => {
   spinWheel("🎲");
   const pick = ROULETTE_IDEAS[Math.floor(Math.random() * ROULETTE_IDEAS.length)];
   lastSpinIdea = pick;
   document.getElementById("roulette-result").innerHTML = `<h3>${escapeHTML(pick.title)}</h3><p class="wt-muted">${escapeHTML(pick.description)}</p>`;
 });
 
-document.getElementById("btn-spin-real-plan").addEventListener("click", () => {
+document.getElementById("btn-spin-real-plan")?.addEventListener("click", () => {
   spinWheel("⚡");
   const me = pb.authStore.model?.id;
   const pool = cachedPlans.filter((p) => p.owner !== me);
@@ -1749,13 +1749,13 @@ document.getElementById("btn-spin-real-plan").addEventListener("click", () => {
   `;
 });
 
-document.getElementById("btn-spin-oracle").addEventListener("click", () => {
+document.getElementById("btn-spin-oracle")?.addEventListener("click", () => {
   spinWheel("🔮");
   const msgs = ["Un plan sencillo suele ser el mejor.", "Rompe el hielo con una pregunta distinta.", "Buena vibra y respeto primero."];
   document.getElementById("roulette-result").innerHTML = `<h3>${escapeHTML(msgs[Math.floor(Math.random() * msgs.length)])}</h3>`;
 });
 
-document.getElementById("btn-roulette-go-create").addEventListener("click", () => {
+document.getElementById("btn-roulette-go-create")?.addEventListener("click", () => {
   const idea = lastSpinIdea || ROULETTE_IDEAS[0];
   document.getElementById("plan-title").value = idea.title;
   document.getElementById("plan-category").value = idea.category;
@@ -1839,7 +1839,7 @@ function renderMyProfileSection() {
   `;
 }
 
-document.getElementById("avatar-file-input").addEventListener("change", async (e) => {
+document.getElementById("avatar-file-input")?.addEventListener("change", async (e) => {
   const file = e.target.files?.[0];
   const statusEl = document.getElementById("avatar-status");
   if (!file || !pb.authStore.model) return;
@@ -1857,7 +1857,7 @@ document.getElementById("avatar-file-input").addEventListener("change", async (e
   }
 });
 
-document.getElementById("btn-remove-avatar").addEventListener("click", async () => {
+document.getElementById("btn-remove-avatar")?.addEventListener("click", async () => {
   const statusEl = document.getElementById("avatar-status");
   if (!pb.authStore.model) return;
   try {
@@ -1870,7 +1870,7 @@ document.getElementById("btn-remove-avatar").addEventListener("click", async () 
   } catch (_) {}
 });
 
-document.getElementById("btn-save-local-bio").addEventListener("click", async () => {
+document.getElementById("btn-save-local-bio")?.addEventListener("click", async () => {
   statusNotePB = (document.getElementById("local-bio-input").value || "").trim();
   lookingForPB = (document.getElementById("profile-looking-input").value || "").trim();
   interestsPB = (document.getElementById("profile-interests-input").value || "").trim();
@@ -1880,7 +1880,7 @@ document.getElementById("btn-save-local-bio").addEventListener("click", async ()
   renderMyProfileSection();
 });
 
-document.getElementById("btn-edit-profile-open").addEventListener("click", () => {
+document.getElementById("btn-edit-profile-open")?.addEventListener("click", () => {
   const u = pb.authStore.model || {};
   document.getElementById("prof-name").value = u.name || "";
   document.getElementById("prof-lastname").value = u.last_name || "";
@@ -1934,7 +1934,7 @@ async function loadAllPlans() {
   }
 }
 
-document.getElementById("create-plan-form").addEventListener("submit", async (e) => {
+document.getElementById("create-plan-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const msgEl = document.getElementById("create-plan-msg");
   msgEl.textContent = "";
@@ -2112,7 +2112,7 @@ function bindChatListLongPress() {
   });
 }
 
-document.getElementById("chat-search-input").addEventListener("input", renderConversationsList);
+document.getElementById("chat-search-input")?.addEventListener("input", renderConversationsList);
 
 function renderConversationsList() {
   const listEl = document.getElementById("chats-list");
@@ -2354,48 +2354,48 @@ async function renderMessages(convId) {
   box.scrollTop = box.scrollHeight;
 }
 
-document.getElementById("btn-chat-options").addEventListener("click", () => {
+document.getElementById("btn-chat-options")?.addEventListener("click", () => {
   document.getElementById("chat-options-drawer")?.classList.toggle("hidden");
 });
 
-document.getElementById("opt-close-menu").addEventListener("click", () => {
+document.getElementById("opt-close-menu")?.addEventListener("click", () => {
   document.getElementById("chat-options-drawer")?.classList.add("hidden");
 });
 
-document.getElementById("opt-propose-date").addEventListener("click", () => {
+document.getElementById("opt-propose-date")?.addEventListener("click", () => {
   const inp = document.getElementById("chat-input");
   inp.value = "💘 ¿Nos vemos hoy o este fin de semana para un café y platicar?";
   inp.focus();
   document.getElementById("chat-options-drawer")?.classList.add("hidden");
 });
 
-document.getElementById("opt-random-challenge").addEventListener("click", () => {
+document.getElementById("opt-random-challenge")?.addEventListener("click", () => {
   const inp = document.getElementById("chat-input");
   inp.value = "🎲 Reto: dime tu plan ideal de domingo y una canción favorita.";
   inp.focus();
   document.getElementById("chat-options-drawer")?.classList.add("hidden");
 });
 
-document.getElementById("opt-oracle-msg").addEventListener("click", () => {
+document.getElementById("opt-oracle-msg")?.addEventListener("click", () => {
   const inp = document.getElementById("chat-input");
   inp.value = "🔮 Buena química se arma con planes simples y risas.";
   inp.focus();
   document.getElementById("chat-options-drawer")?.classList.add("hidden");
 });
 
-document.getElementById("opt-ask-plan").addEventListener("click", () => {
+document.getElementById("opt-ask-plan")?.addEventListener("click", () => {
   const inp = document.getElementById("chat-input");
   inp.value = "📍 ¿Qué lugar o zona te queda mejor?";
   inp.focus();
   document.getElementById("chat-options-drawer")?.classList.add("hidden");
 });
 
-document.getElementById("opt-clear-local-view").addEventListener("click", async () => {
+document.getElementById("opt-clear-local-view")?.addEventListener("click", async () => {
   document.getElementById("chat-options-drawer")?.classList.add("hidden");
   if (activeConversationId) await renderMessages(activeConversationId);
 });
 
-document.getElementById("opt-hide-chat").addEventListener("click", async () => {
+document.getElementById("opt-hide-chat")?.addEventListener("click", async () => {
   if (!activeConversationId) return;
   await hideChatIdPB(activeConversationId);
   document.getElementById("chat-options-drawer")?.classList.add("hidden");
@@ -2412,7 +2412,7 @@ document.querySelectorAll("#icebreakers-bar .wt-chip").forEach((chip) => {
   });
 });
 
-document.getElementById("chat-input").addEventListener("input", () => {
+document.getElementById("chat-input")?.addEventListener("input", () => {
   if (!activeConversationId || !pb.authStore.model || typingCooldown) return;
   typingCooldown = setTimeout(() => {
     typingCooldown = null;
@@ -2429,7 +2429,7 @@ document.getElementById("chat-input").addEventListener("input", () => {
   })();
 });
 
-document.getElementById("chat-send-form").addEventListener("submit", async (e) => {
+document.getElementById("chat-send-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!activeConversationId) return;
   const input = document.getElementById("chat-input");
