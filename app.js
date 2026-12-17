@@ -1313,37 +1313,23 @@ document.getElementById("btn-verify-otp")?.addEventListener("click", async () =>
   if (btnVerify) btnVerify.disabled = true;
   if (statusEl) statusEl.textContent = "Verificando código...";
 
-  try {
-    let otpId = pendingOtpId;
-    if (!otpId && email) {
-    let otpId = pendingOtpId;
-        if (!otpId && email) {
-          const otpRes = await fetch(`${pb.baseUrl}/api/collections/members/request-otp`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email })
-          });
-          const otpData = await otpRes.json().catch(() => ({}));
-          if (!otpRes.ok) {
-            throw new Error(otpData?.message || `HTTP ${otpRes.status}`);
-          }
-          otpId = otpData?.otpId || null;
-          pendingOtpId = otpId;
-        }
-        
-        const verifyRes = await fetch(`${pb.baseUrl}/api/collections/members/auth-with-otp`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ otpId, password: code })
-        });
-        const verifyData = await verifyRes.json().catch(() => ({}));
-        if (!verifyRes.ok) {
-          throw new Error(verifyData?.message || `HTTP ${verifyRes.status}`);
-        }
-        if (verifyData?.token && verifyData?.record) {
-          pb.authStore.save(verifyData.token, verifyData.record);
-        }
-      }
+try {
+    if (!pendingOtpId) {
+      throw new Error("Falta el ID del código. Pide un código nuevo.");
+    }
+
+    const verifyRes = await fetch(`${pb.baseUrl}/api/collections/members/auth-with-otp`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ otpId: pendingOtpId, password: code })
+    });
+    const verifyData = await verifyRes.json().catch(() => ({}));
+    if (!verifyRes.ok) {
+      throw new Error(verifyData?.message || `HTTP ${verifyRes.status}`);
+    }
+    if (verifyData?.token && verifyData?.record) {
+      pb.authStore.save(verifyData.token, verifyData.record);
+    }
 
     pendingOtpId = null;
     pendingOtpEmail = "";
@@ -1356,7 +1342,6 @@ document.getElementById("btn-verify-otp")?.addEventListener("click", async () =>
     if (btnVerify) btnVerify.disabled = false;
   }
 });
-
 document.getElementById("profile-form")?.addEventListener("submit", async (e) => {
   e.preventDefault();
   const profileError = document.getElementById("profile-error");
