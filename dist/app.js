@@ -1548,8 +1548,16 @@ function renderFilteredPlans() {
 
   const filtered = cachedPlans.filter((plan) => {
     const owner = plan.expand?.owner;
+    const ownerId = owner?.id || plan.owner || "";
+    const currentUserId = (typeof me !== "undefined" && me?.id) || pb?.authStore?.model?.id || "";
+    const isMine = Boolean(currentUserId && ownerId && String(ownerId) === String(currentUserId));
     const cat = plan.category || "General";
-    const matchesCat = selectedCategory === "Todos" || cat === selectedCategory;
+    const matchesCat =
+      selectedCategory === "Mis planes"
+    ? isMine
+    : selectedCategory === "Todos"
+      ? !isMine
+      : cat === selectedCategory;
     const placeText = (plan.location || plan.place || "").toLowerCase();
     const authorText = `${owner?.username || ""} ${owner?.country || ""}`.toLowerCase();
     const matchesQuery =
