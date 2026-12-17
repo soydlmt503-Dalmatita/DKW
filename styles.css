@@ -1266,149 +1266,135 @@ label {
 
 .hidden { display: none !important; }
 
+/* Reproductor de nota de voz estilo iOS (sin barra de progreso) */
 .ios-voice-player {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  min-width: 150px;
-  max-width: 100%;
-  margin-top: 7px;
-  padding: 8px 13px 8px 9px;
+  gap: 10px;
+  padding: 7px 13px 7px 8px;
   border-radius: 999px;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.16),
-    rgba(255, 255, 255, 0.08)
-  );
-  backdrop-filter: blur(16px) saturate(150%);
-  -webkit-backdrop-filter: blur(16px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  min-width: 148px;
+  max-width: 230px;
+  background: rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    0 8px 20px rgba(0, 0, 0, 0.18);
-  transition:
-    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    background 0.25s ease,
-    border-color 0.25s ease,
-    box-shadow 0.25s ease;
+    0 6px 18px rgba(0, 0, 0, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.2s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
 
 .ios-voice-player.is-playing {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.22),
-    rgba(255, 255, 255, 0.12)
-  );
-  border-color: rgba(255, 255, 255, 0.34);
+  transform: scale(1.015);
+  border-color: rgba(125, 211, 252, 0.55);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.35),
-    0 10px 24px rgba(0, 0, 0, 0.24);
-  transform: scale(1.02);
+    0 8px 24px rgba(56, 189, 248, 0.25),
+    0 0 16px rgba(192, 132, 252, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 
+/* Botón circular de play/pausa */
 .ios-voice-btn {
-  width: 34px;
-  height: 34px;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
   border: none;
-  border-radius: 999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
   cursor: pointer;
-  flex-shrink: 0;
-  background: linear-gradient(180deg, #ffffff 0%, #eef2f7 100%);
-  color: #0f172a;
+  color: #ffffff;
+  background: linear-gradient(135deg, #38bdf8 0%, #818cf8 55%, #e879f9 100%);
   box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.24),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  transition:
-    transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.25s ease;
+    0 3px 10px rgba(99, 102, 241, 0.45),
+    inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  transition: transform 0.16s ease, filter 0.2s ease;
+}
+
+.ios-voice-btn:hover {
+  filter: brightness(1.08);
 }
 
 .ios-voice-btn:active {
-  transform: scale(0.86);
-}
-
-.ios-voice-player.is-playing .ios-voice-btn {
-  animation: iosPulseRing 1.55s infinite cubic-bezier(0.16, 1, 0.3, 1);
+  transform: scale(0.9);
 }
 
 .ios-voice-icon {
   font-size: 11px;
   line-height: 1;
-  transform: translateX(1px);
-  transition: transform 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 1px;
 }
 
 .ios-voice-player.is-playing .ios-voice-icon {
-  transform: translateX(0);
+  margin-left: 0;
+  font-size: 10px;
 }
 
+/* 9 ondas de colores (sin barra deslizante) */
 .ios-voice-wave {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 3px;
-  height: 18px;
+  height: 22px;
+  flex: 1;
+  padding-right: 2px;
 }
 
 .ios-voice-wave span {
   display: block;
   width: 3px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.55);
-  transition: height 0.22s ease, background 0.22s ease, opacity 0.22s ease;
+  transition: transform 0.2s ease, filter 0.25s ease, opacity 0.25s ease;
 }
 
-.ios-voice-wave span:nth-child(1) { height: 5px; }
-.ios-voice-wave span:nth-child(2) { height: 9px; }
-.ios-voice-wave span:nth-child(3) { height: 14px; }
-.ios-voice-wave span:nth-child(4) { height: 8px; }
-.ios-voice-wave span:nth-child(5) { height: 16px; }
-.ios-voice-wave span:nth-child(6) { height: 10px; }
-.ios-voice-wave span:nth-child(7) { height: 13px; }
-.ios-voice-wave span:nth-child(8) { height: 7px; }
-.ios-voice-wave span:nth-child(9) { height: 5px; }
+/* Alturas y colores variados estilo iOS */
+.ios-voice-wave span:nth-child(1) { height: 7px;  background: linear-gradient(180deg, #38bdf8, #0284c7); }
+.ios-voice-wave span:nth-child(2) { height: 13px; background: linear-gradient(180deg, #22d3ee, #3b82f6); }
+.ios-voice-wave span:nth-child(3) { height: 19px; background: linear-gradient(180deg, #818cf8, #6366f1); }
+.ios-voice-wave span:nth-child(4) { height: 11px; background: linear-gradient(180deg, #c084fc, #9333ea); }
+.ios-voice-wave span:nth-child(5) { height: 21px; background: linear-gradient(180deg, #f472b6, #db2777); }
+.ios-voice-wave span:nth-child(6) { height: 14px; background: linear-gradient(180deg, #fb7185, #e11d48); }
+.ios-voice-wave span:nth-child(7) { height: 18px; background: linear-gradient(180deg, #fbbf24, #f97316); }
+.ios-voice-wave span:nth-child(8) { height: 10px; background: linear-gradient(180deg, #34d399, #10b981); }
+.ios-voice-wave span:nth-child(9) { height: 7px;  background: linear-gradient(180deg, #38bdf8, #818cf8); }
 
+/* Efecto de ondas vivas al reproducir */
 .ios-voice-player.is-playing .ios-voice-wave span {
-  background: #ffffff;
-  animation: iosWaveBounce 0.8s infinite cubic-bezier(0.4, 0, 0.2, 1);
+  animation: iosWavePulse 0.85s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 5px rgba(244, 114, 182, 0.45));
 }
 
-.ios-voice-player.is-playing .ios-voice-wave span:nth-child(2) { animation-delay: 0.08s; }
-.ios-voice-player.is-playing .ios-voice-wave span:nth-child(3) { animation-delay: 0.16s; }
-.ios-voice-player.is-playing .ios-voice-wave span:nth-child(4) { animation-delay: 0.24s; }
-.ios-voice-player.is-playing .ios-voice-wave span:nth-child(5) { animation-delay: 0.32s; }
-.ios-voice-player.is-playing .ios-voice-wave span:nth-child(6) { animation-delay: 0.2s; }
-.ios-voice-player.is-playing .ios-voice-wave span:nth-child(7) { animation-delay: 0.12s; }
-.ios-voice-player.is-playing .ios-voice-wave span:nth-child(8) { animation-delay: 0.04s; }
-.ios-voice-player.is-playing .ios-voice-wave span:nth-child(9) { animation-delay: 0.18s; }
+.ios-voice-player.is-playing .ios-voice-wave span:nth-child(1) { animation-delay: 0.00s; }
+.ios-voice-player.is-playing .ios-voice-wave span:nth-child(2) { animation-delay: 0.09s; }
+.ios-voice-player.is-playing .ios-voice-wave span:nth-child(3) { animation-delay: 0.18s; }
+.ios-voice-player.is-playing .ios-voice-wave span:nth-child(4) { animation-delay: 0.27s; }
+.ios-voice-player.is-playing .ios-voice-wave span:nth-child(5) { animation-delay: 0.36s; }
+.ios-voice-player.is-playing .ios-voice-wave span:nth-child(6) { animation-delay: 0.24s; }
+.ios-voice-player.is-playing .ios-voice-wave span:nth-child(7) { animation-delay: 0.15s; }
+.ios-voice-player.is-playing .ios-voice-wave span:nth-child(8) { animation-delay: 0.07s; }
+.ios-voice-player.is-playing .ios-voice-wave span:nth-child(9) { animation-delay: 0.12s; }
 
-@keyframes iosWaveBounce {
-  0%, 100% {
-    height: 4px;
-    opacity: 0.55;
+@keyframes iosWavePulse {
+  0% {
+    transform: scaleY(0.45);
+    opacity: 0.75;
   }
-  50% {
-    height: 18px;
+  100% {
+    transform: scaleY(1.25);
     opacity: 1;
   }
 }
 
-@keyframes iosPulseRing {
-  0% {
-    box-shadow:
-      0 4px 12px rgba(0, 0, 0, 0.24),
-      0 0 0 0 rgba(255, 255, 255, 0.5);
-  }
-  70% {
-    box-shadow:
-      0 4px 12px rgba(0, 0, 0, 0.24),
-      0 0 0 9px rgba(255, 255, 255, 0);
-  }
-  100% {
-    box-shadow:
-      0 4px 12px rgba(0, 0, 0, 0.24),
-      0 0 0 0 rgba(255, 255, 255, 0);
-  }
+/* Ajuste sutil en burbujas propias vs recibidas */
+.wt-bubble.mine .ios-voice-player {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.wt-bubble.theirs .ios-voice-player {
+  background: rgba(255, 255, 255, 0.07);
 }
