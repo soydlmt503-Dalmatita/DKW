@@ -1190,6 +1190,12 @@ async function routeUser() {
     showView("welcome");
     return;
   }
+
+  const cachedUser = pb.authStore.model;
+  if (!hasCompletedProfile(cachedUser)) {
+    showView("profile");
+  }
+
   try {
     await pb.collection("members").authRefresh();
   } catch (_) {

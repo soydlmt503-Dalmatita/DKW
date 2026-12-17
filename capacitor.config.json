@@ -2,10 +2,6 @@
   "appId": "com.dalmataklan.world",
   "appName": "DKW",
   "webDir": "dist",
-  "server": {
-    "url": "https://dalmataklanworld.site",
-    "cleartext": false
-  },
   "plugins": {
     "SplashScreen": {
       "backgroundColor": "#111b21",
