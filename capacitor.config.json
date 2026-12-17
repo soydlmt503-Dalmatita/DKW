@@ -5,5 +5,13 @@
   "server": {
     "url": "https://dalmataklanworld.site",
     "cleartext": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "backgroundColor": "#0e1621",
+      "launchAutoHide": true,
+      "fadeOutDuration": 150,
+      "showSpinner": false
+    }
   }
 }
