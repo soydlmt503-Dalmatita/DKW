@@ -1065,3 +1065,139 @@ label {
   color: var(--wt-muted);
   padding: 4px 10px;
 }
+
+/* PANTALLA DE INICIO ESTILO iOS / APPLE + TELEGRAM */
+.ios-auth-screen {
+  min-height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top, 20px) + 32px) 22px calc(env(safe-area-inset-bottom, 20px) + 24px);
+  background: radial-gradient(circle at 50% 0%, rgba(51, 144, 236, 0.16), transparent 55%), #0b141a;
+  color: #e9edef;
+}
+
+.ios-auth-top {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.ios-back-link {
+  position: absolute;
+  left: 0;
+  top: -12px;
+  background: transparent;
+  border: none;
+  color: #53bdeb;
+  font-size: 0.96rem;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 6px 4px;
+}
+
+.ios-dkw-badge {
+  width: 74px;
+  height: 74px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #ffffff;
+  background: linear-gradient(145deg, #1f2c34, #111b21);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+}
+
+.ios-auth-kicker {
+  font-size: 0.92rem;
+  color: #8696a0;
+  letter-spacing: 0.01em;
+}
+
+.ios-auth-center {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  margin: 24px auto;
+}
+
+.ios-feature-pill {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.ios-feature-icon {
+  font-size: 1.25rem;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+
+.ios-feature-pill strong {
+  display: block;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: #e9edef;
+}
+
+.ios-feature-pill span {
+  display: block;
+  font-size: 0.82rem;
+  color: #8696a0;
+  margin-top: 2px;
+}
+
+.ios-auth-bottom {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+
+.ios-google-btn {
+  width: 100%;
+  min-height: 50px;
+  border: none;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #0b141a;
+  font-size: 0.98rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.ios-google-btn:active {
+  transform: scale(0.98);
+  opacity: 0.92;
+}
+
+.ios-legal-inline {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #8696a0;
+  padding: 0 8px;
+}

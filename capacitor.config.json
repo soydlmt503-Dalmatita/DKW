@@ -8,7 +8,7 @@
   },
   "plugins": {
     "SplashScreen": {
-      "backgroundColor": "#0e1621",
+      "backgroundColor": "#111b21",
       "launchAutoHide": true,
       "fadeOutDuration": 150,
       "showSpinner": false

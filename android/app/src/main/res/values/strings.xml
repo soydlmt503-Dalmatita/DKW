@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
     <string name="app_name">DKW</string>
-    <string name="title_activity_main">DalmataklanWorld</string>
-    <string name="package_name">com.dalmataklan.world</string>
+    <string name="title_activity_main">DKW</string>
+    <string name="package_name">DKW</string>
     <string name="custom_url_scheme">com.dalmataklan.world</string>
 </resources>
