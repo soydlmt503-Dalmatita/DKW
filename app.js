@@ -1551,12 +1551,17 @@ function renderFilteredPlans() {
     const ownerId = owner?.id || plan.owner || "";
     const currentUserId = (typeof me !== "undefined" && me?.id) || pb?.authStore?.model?.id || "";
     const isMine = Boolean(currentUserId && ownerId && String(ownerId) === String(currentUserId));
+    const isWelcomeAdminPlan =
+    String(plan.title || "").trim().toUpperCase() === "¡BIENVENIDO/A!" ||
+   (String(owner?.username || "").toLowerCase() === "administrador" &&
+    String(plan.category || "").toLowerCase() === "gaming" &&
+    String(plan.title || "").includes("BIENVENIDO"));
     const cat = plan.category || "General";
     const matchesCat =
       selectedCategory === "Mis planes"
     ? isMine
     : selectedCategory === "Todos"
-      ? !isMine
+      ? !isMine && !isWelcomeAdminPlan
       : cat === selectedCategory;
     const placeText = (plan.location || plan.place || "").toLowerCase();
     const authorText = `${owner?.username || ""} ${owner?.country || ""}`.toLowerCase();
