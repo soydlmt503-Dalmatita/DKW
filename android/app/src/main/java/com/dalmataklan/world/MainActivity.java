@@ -34,6 +34,29 @@ public class MainActivity extends BridgeActivity {
                             }
                         }
                         request.deny();
+        @Override
+        public boolean onShowFileChooser(
+              android.webkit.WebView webView,
+              ValueCallback<Uri[]> filePathCallback,
+              FileChooserParams fileChooserParams
+        ) {
+            if (MainActivity.this.filePathCallback != null) {
+              MainActivity.this.filePathCallback.onReceiveValue(null);
+        }
+            MainActivity.this.filePathCallback = filePathCallback;
+
+            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("image/*");
+
+         try {
+         startActivityForResult(Intent.createChooser(intent, "Elegir foto"), REQ_FILE_CHOOSER);
+       } catch (Exception e) {
+              MainActivity.this.filePathCallback = null;
+              return false;
+            }
+            return true;
+          }
                     });
                 }
             });
@@ -50,4 +73,21 @@ public class MainActivity extends BridgeActivity {
             );
         }
     }
+    @Override
+  protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+    if (requestCode == REQ_FILE_CHOOSER) {
+      if (filePathCallback == null) return;
+      Uri[] results = null;
+      if (resultCode == RESULT_OK && data != null) {
+        if (data.getData() != null) {
+          results = new Uri[]{ data.getData() };
+        } else if (data.getClipData() != null && data.getClipData().getItemCount() > 0) {
+          results = new Uri[]{ data.getClipData().getItemAt(0).getUri() };
+        }
+      }
+      filePathCallback.onReceiveValue(results);
+      filePathCallback = null;
+    }
+  }
 }

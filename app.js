@@ -1478,7 +1478,13 @@ function formatPublishedTime(createdIso) {
   if (!createdIso) return "";
   const d = new Date(createdIso);
   if (Number.isNaN(d.getTime())) return "";
-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleTimeString([], { 
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit"
+  });
 }
 
 function formatPlanCardHTML(plan) {
@@ -1491,7 +1497,7 @@ function formatPlanCardHTML(plan) {
   const rawHandle = owner?.username || "miembro";
   const agePart = owner?.age ? ` · ${owner.age}a` : "";
   const placeLabel = plan.location || plan.place || "Por definir";
-  const publishedHour = formatPublishedTime(plan.created);
+  const publishedHour = formatPublishedTime(plan.plan_date || plan.created);
 
   return `
     <article class="wt-card">
@@ -1937,6 +1943,7 @@ document.getElementById("create-plan-form")?.addEventListener("submit", async (e
     place,
     location: place,
     owner: pb.authStore.model.id,
+    plan_date: new Date().toISOString(),
   };
 
   try {
@@ -2000,7 +2007,24 @@ window.markChatReadFromSheet = async function (convId) {
 };
 
 window.deleteChatFromInbox = async function (convId) {
-  if (!confirm("¿Eliminar este chat de tu bandeja?")) return;
+  if (!confirm("¿Eliminar este chat de tu bandeja?")) return; 
+  try {
+    const msgs = await pb.collection("messages").getFullList({
+      filter: `conversation = "${convId}"`,
+    });
+    for (const m of msgs) {
+      await pb.collection("messages").delete(m.id);
+    }
+    await pb.collection("conversations").delete(convId);
+  } catch (err) {
+    console.error("Error al eliminar chat en PocketBase:", err);
+    alert("No se pudo eliminar el chat de la base de datos.");
+    return;
+  }
+
+  if (Array.isArray(cachedConversations)) {
+    cachedConversations = cachedConversations.filter((c) => c.id !== convId);
+  }
   const nextDel = new Set(deletedChatIdsLocal);
   nextDel.add(convId);
   pinnedChatIdsLocal.delete(convId);
@@ -2196,7 +2220,7 @@ async function loadConversations() {
 function showRealRemoteTyping(handle) {
   const el = document.getElementById("chat-typing-indicator");
   if (!el) return;
-  el.textContent = `${handle ? `@${handle}` : "escribiendo"}...`;
+  el.textContent = "escribiendo...";
   el.classList.remove("hidden");
   clearTimeout(remoteTypingTimer);
   remoteTypingTimer = setTimeout(() => el.classList.add("hidden"), 2400);
@@ -2213,6 +2237,24 @@ async function markIncomingMessagesSeen(convId, me) {
       } catch (_) {}
     }
   } catch (_) {}
+}
+async function requestChatNotificationPermission() {
+  if (!("Notification" in window)) return "unsupported";
+  if (Notification.permission === "granted") return "granted";
+  if (Notification.permission === "denied") return "denied";
+  return await Notification.requestPermission();
+}
+
+function triggerMessageNotification(title, body) {
+  if (!("Notification" in window)) return;
+  if (Notification.permission !== "granted") return;
+  try {
+    new Notification(title || "Nuevo mensaje", {
+      body: body || "Tienes un mensaje nuevo",
+    });
+  } catch (e) {
+    console.error(e);
+  }
 }
 
 window.openChatRoom = async function (convId) {
@@ -2247,6 +2289,7 @@ window.openChatRoom = async function (convId) {
     await refreshUnreadCount();
   }
 
+   requestChatNotificationPermission()
   await markIncomingMessagesSeen(convId, me);
   await renderMessages(convId);
 
@@ -2260,6 +2303,12 @@ window.openChatRoom = async function (convId) {
       document.getElementById("chat-typing-indicator")?.classList.add("hidden");
       await renderMessages(convId);
       if (e.record.sender !== me) {
+        if (e.action === "create") {
+          triggerMessageNotification(
+            other?.username ? `@${other.username}` : "Nuevo mensaje",
+            e.record.body || "🎤 Nota de voz"
+          );
+        }
         await pb.collection("conversations").update(convId, { unread_for: "" });
         await refreshUnreadCount();
         await markIncomingMessagesSeen(convId, me);
@@ -2548,6 +2597,8 @@ document.getElementById("btn-record-voice")?.addEventListener("click", async () 
 
 if (!pb.authStore.isValid || !pb.authStore.model) {
   showView("welcome");
+} else {
+  showView("messages");
 }
 
 routeUser();

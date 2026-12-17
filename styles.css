@@ -236,10 +236,12 @@ body.chat-open .wt-tabbar,
   font-weight: 600;
   text-align: left;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .wt-sheet-item.danger {
   color: var(--wt-danger);
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* MODALES Y BURBUJA DE ACCIÓN AL MANTENER PULSADO (SIN FONDO NEGRO ATRÁS) */
@@ -247,10 +249,11 @@ body.chat-open .wt-tabbar,
   position: fixed;
   inset: 0;
   z-index: 60;
-  background: rgba(0, 0, 0, 0.72);
+  background: transparent;
   display: grid;
   place-items: center;
   padding: 16px;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .wt-ctx-bubble-layer {
@@ -261,6 +264,7 @@ body.chat-open .wt-tabbar,
   display: grid;
   place-items: center;
   padding: 16px;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .wt-modal-card {
@@ -565,10 +569,11 @@ body.chat-open .wt-tabbar,
   border: 1px solid var(--wt-line);
   cursor: pointer;
   transition: background 0.15s ease, transform 0.12s ease;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
-.wt-chat-item:hover,
-.wt-chat-item:active {
+.wt-chat-item:hover {
   background: var(--wt-card-2);
 }
 
