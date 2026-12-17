@@ -17,6 +17,7 @@
 
 * {
   box-sizing: border-box;
+  background-color: #111b21;
   margin: 0;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
@@ -26,7 +27,7 @@ html,
 body,
 .dkw-no-select {
   font-family: var(--wt-font);
-  background: var(--wt-header);
+  background-color: #111b21;
   color: var(--wt-text);
   min-height: 100dvh;
   user-select: none;
