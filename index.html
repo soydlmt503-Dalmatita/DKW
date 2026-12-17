@@ -87,8 +87,7 @@
         <div id="wt-member-modal-body"></div>
       </div>
     </div>
-
-    <!-- BIENVENIDA (ESTILO LIMPIO POR APARTADOS · SOLO DKW + INICIAR SESIÓN CON GOOGLE) -->
+    <!-- BIENVENIDA (ACCESO POR GMAIL + CÓDIGO OTP) -->
     <section id="view-welcome" class="dkw-access-screen">
       <div class="dkw-access-header">
         <div class="dkw-brand-mark">DKW</div>
@@ -99,7 +98,44 @@
         <div class="dkw-hero-panel">
           <div class="dkw-hero-tag">+18</div>
           <div class="dkw-hero-title">Planes, citas y chat</div>
-          <div class="dkw-hero-sub">Acceso directo con tu cuenta de Google</div>
+          <div class="dkw-hero-sub">Entra escribiendo tu Gmail y el código que te llega</div>
+        </div>
+
+        <div class="dkw-section-label">Acceso con código por Gmail</div>
+        <div class="dkw-rows-card" style="padding:12px;display:flex;flex-direction:column;gap:10px;">
+          <label style="display:flex;flex-direction:column;gap:5px;font-size:0.86rem;">
+            <span>Tu correo Gmail</span>
+            <input
+              type="email"
+              id="otp-email-input"
+              class="wt-input allow-select"
+              placeholder="tucorreo@gmail.com"
+              autocomplete="email"
+            />
+          </label>
+          <button type="button" id="btn-request-otp" class="dkw-google-cta">
+            Pedir código
+          </button>
+
+          <div id="otp-code-step" class="hidden" style="display:flex;flex-direction:column;gap:8px;padding-top:4px;">
+            <label style="display:flex;flex-direction:column;gap:5px;font-size:0.86rem;">
+              <span>Código enviado a tu Gmail</span>
+              <input
+                type="text"
+                id="otp-code-input"
+                class="wt-input allow-select"
+                placeholder="Escribe el código"
+                inputmode="numeric"
+                autocomplete="one-time-code"
+              />
+            </label>
+            <button type="button" id="btn-verify-otp" class="wt-btn-pri full tg-pill-btn">
+              Verificar y entrar
+            </button>
+          </div>
+
+          <p id="welcome-status" class="wt-muted" style="font-size:0.82rem;"></p>
+          <p id="welcome-error" class="wt-err"></p>
         </div>
 
         <div class="dkw-section-label">Apartados</div>
@@ -132,21 +168,18 @@
       </div>
 
       <div class="dkw-access-footer">
-        <button type="button" id="btn-start-google" class="dkw-google-cta">
-          Iniciar sesión con Google
-        </button>
         <p class="dkw-rules-note">
           Solo +18 · Trato respetuoso en planes y chats · Sin spam ni acoso.
         </p>
 
         <!-- IDs conservados para compatibilidad con app.js -->
+        <button type="button" id="btn-start-google" class="hidden" aria-hidden="true"></button>
         <button type="button" id="btn-go-login-screen" class="hidden" aria-hidden="true"></button>
         <button type="button" id="btn-go-rules-screen" class="hidden" aria-hidden="true"></button>
-        <p id="welcome-error" class="wt-err"></p>
       </div>
     </section>
 
-    <!-- INICIO CON GOOGLE -->
+    <!-- ACCESO RÁPIDO (MISMO FLUJO OTP) -->
     <section id="view-login" class="dkw-access-screen hidden">
       <div class="dkw-access-header">
         <button type="button" id="btn-back-welcome" class="dkw-back-btn">‹ Atrás</button>
@@ -157,9 +190,9 @@
         <div class="dkw-section-label">Cuenta</div>
         <div class="dkw-rows-card">
           <div class="dkw-row-item">
-            <span class="dkw-row-icon">🔐</span>
+            <span class="dkw-row-icon">✉️</span>
             <div class="dkw-row-text">
-              <strong>Google</strong>
+              <strong>Código por Gmail</strong>
               <span>Inicia sesión o crea tu cuenta (+18)</span>
             </div>
           </div>
@@ -169,8 +202,8 @@
       <div class="dkw-access-footer">
         <button type="button" id="btn-tg-mode-login" class="hidden" aria-hidden="true"></button>
         <button type="button" id="btn-tg-mode-signup" class="hidden" aria-hidden="true"></button>
-        <button type="button" class="dkw-google-cta" onclick="document.getElementById('btn-start-google').click()">
-          Iniciar sesión con Google
+        <button type="button" class="dkw-google-cta" onclick="document.getElementById('otp-email-input')?.focus()">
+          Ir al correo y código
         </button>
         <p class="dkw-rules-note">
           Solo +18 · Trato respetuoso · Sin spam ni acoso.
@@ -214,7 +247,7 @@
 
       <div class="dkw-access-footer">
         <button type="button" id="btn-rules-to-login" class="dkw-google-cta">
-          Iniciar sesión con Google
+          Entrar con código Gmail
         </button>
       </div>
     </section>
@@ -258,7 +291,6 @@
         <p id="profile-error" class="wt-err"></p>
       </div>
     </section>
-
     <!-- BANDEJA DE CHATS -->
     <section id="view-messages" class="wt-page hidden">
       <div class="wt-sec-head">

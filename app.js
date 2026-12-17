@@ -1221,149 +1221,102 @@ async function routeUser() {
   await loadAllPlans();
 }
 
-let googleResumeListenerAttached = false;
-let googleAuthPollingTimer = null;
+let pendingOtpId = null;
+let pendingOtpEmail = "";
 
-function stopGoogleAuthPolling() {
-  if (googleAuthPollingTimer) {
-    clearInterval(googleAuthPollingTimer);
-    googleAuthPollingTimer = null;
-  }
-}
-
-async function closeAuthBrowserSafely() {
-  try {
-    await window.Capacitor?.Plugins?.Browser?.close?.();
-  } catch (_) {}
-}
-
-async function syncAuthAndRoute() {
+async function syncOtpSessionAndRoute() {
   if (!pb.authStore.isValid) return false;
-  stopGoogleAuthPolling();
   try {
     await pb.collection("members").authRefresh();
   } catch (_) {}
   if (!pb.authStore.isValid) return false;
-  await closeAuthBrowserSafely();
   await routeUser();
   return true;
 }
 
-function startGoogleAuthPolling() {
-  stopGoogleAuthPolling();
-  let ticks = 0;
-  googleAuthPollingTimer = setInterval(async () => {
-    ticks += 1;
-    const welcomeScreen = views.welcome || document.getElementById("view-welcome");
-    const isOnWelcome = welcomeScreen && !welcomeScreen.classList.contains("hidden");
-    if (!isOnWelcome || ticks > 60) {
-      stopGoogleAuthPolling();
-      return;
-    }
-    if (pb.authStore.isValid) {
-      await syncAuthAndRoute();
-    }
-  }, 500);
-}
+document.getElementById("btn-request-otp")?.addEventListener("click", async () => {
+  const emailInput = document.getElementById("otp-email-input");
+  const codeStep = document.getElementById("otp-code-step");
+  const codeInput = document.getElementById("otp-code-input");
+  const statusEl = document.getElementById("welcome-status");
+  const errorEl = document.getElementById("welcome-error");
+  const btnReq = document.getElementById("btn-request-otp");
 
-function attachGoogleResumeCheck() {
-  if (googleResumeListenerAttached) return;
-  googleResumeListenerAttached = true;
+  if (errorEl) errorEl.textContent = "";
+  if (statusEl) statusEl.textContent = "";
 
-  const checkAndEnterIfAuthenticated = async () => {
-    const welcomeScreen = views.welcome || document.getElementById("view-welcome");
-    const isOnWelcome = welcomeScreen && !welcomeScreen.classList.contains("hidden");
-    if (isOnWelcome && pb.authStore.isValid) {
-      await syncAuthAndRoute();
-    }
-  };
-
-  if (typeof pb?.authStore?.onChange === "function") {
-    pb.authStore.onChange(() => {
-      if (pb.authStore.isValid) {
-        checkAndEnterIfAuthenticated();
-      }
-    });
+  const email = (emailInput?.value || "").trim().toLowerCase();
+  if (!email) {
+    if (errorEl) errorEl.textContent = "Escribe tu correo Gmail para pedir el código.";
+    emailInput?.focus();
+    return;
   }
 
-  document.addEventListener("visibilitychange", async () => {
-    if (document.visibilityState !== "visible") return;
-    await checkAndEnterIfAuthenticated();
-  });
-
-  const browserPlugin = window.Capacitor?.Plugins?.Browser;
-  if (browserPlugin && typeof browserPlugin.addListener === "function") {
-    try {
-      browserPlugin.addListener("browserFinished", async () => {
-        setTimeout(async () => {
-          await checkAndEnterIfAuthenticated();
-        }, 200);
-      });
-    } catch (_) {}
-  }
-
-  const appPlugin = window.Capacitor?.Plugins?.App;
-  if (appPlugin && typeof appPlugin.addListener === "function") {
-    try {
-      appPlugin.addListener("appStateChange", async ({ isActive }) => {
-        if (isActive) {
-          await checkAndEnterIfAuthenticated();
-        }
-      });
-
-      appPlugin.addListener("appUrlOpen", async () => {
-        await closeAuthBrowserSafely();
-        setTimeout(async () => {
-          await checkAndEnterIfAuthenticated();
-        }, 200);
-      });
-    } catch (_) {}
-  }
-}
-
-attachGoogleResumeCheck();
-
-document.getElementById("btn-start-google")?.addEventListener("click", async () => {
-  const welcomeError = document.getElementById("welcome-error");
-  if (welcomeError) welcomeError.textContent = "";
-
-  const isNativeCapacitor = Boolean(
-    window.Capacitor &&
-    typeof window.Capacitor.isNativePlatform === "function" &&
-    window.Capacitor.isNativePlatform() &&
-    window.Capacitor.Plugins?.Browser
-  );
+  if (btnReq) btnReq.disabled = true;
+  if (statusEl) statusEl.textContent = "Enviando código a tu Gmail...";
 
   try {
-    if (isNativeCapacitor) {
-      startGoogleAuthPolling();
+    const authReq = await pb.collection("members").requestOTP(email);
+    pendingOtpId = authReq?.otpId || null;
+    pendingOtpEmail = email;
 
-      await pb.collection("members").authWithOAuth2({
-        provider: "google",
-        urlCallback: async (url) => {
-          await window.Capacitor.Plugins.Browser.open({ url });
-        }
-      });
-
-      stopGoogleAuthPolling();
-      await closeAuthBrowserSafely();
-    } else {
-      await pb.collection("members").authWithOAuth2({
-        provider: "google"
-      });
+    if (codeStep) codeStep.classList.remove("hidden");
+    if (codeInput) {
+      codeInput.value = "";
+      codeInput.focus();
     }
-
-    if (pb.authStore.isValid) {
-      await syncAuthAndRoute();
+    if (statusEl) {
+      statusEl.textContent = `Código enviado a ${email}. Revisa tu bandeja o spam.`;
     }
   } catch (err) {
-    stopGoogleAuthPolling();
-    if (pb.authStore.isValid) {
-      await syncAuthAndRoute();
-      return;
-    }
-    if (welcomeError) welcomeError.textContent = "No se pudo iniciar sesión con Google.";
+    pendingOtpId = null;
+    pendingOtpEmail = "";
+    if (errorEl) errorEl.textContent = "No se pudo enviar el código. Revisa tu correo o el servidor.";
     console.error(err);
+  } finally {
+    if (btnReq) btnReq.disabled = false;
+  }
+});
+
+document.getElementById("btn-verify-otp")?.addEventListener("click", async () => {
+  const emailInput = document.getElementById("otp-email-input");
+  const codeInput = document.getElementById("otp-code-input");
+  const statusEl = document.getElementById("welcome-status");
+  const errorEl = document.getElementById("welcome-error");
+  const btnVerify = document.getElementById("btn-verify-otp");
+
+  if (errorEl) errorEl.textContent = "";
+
+  const email = (emailInput?.value || pendingOtpEmail || "").trim().toLowerCase();
+  const code = (codeInput?.value || "").trim();
+
+  if (!code) {
+    if (errorEl) errorEl.textContent = "Escribe el código que llegó a tu Gmail.";
+    codeInput?.focus();
+    return;
+  }
+
+  if (btnVerify) btnVerify.disabled = true;
+  if (statusEl) statusEl.textContent = "Verificando código...";
+
+  try {
+    let otpId = pendingOtpId;
+    if (!otpId && email) {
+      const authReq = await pb.collection("members").requestOTP(email);
+      otpId = authReq?.otpId || null;
+      pendingOtpId = otpId;
+    }
+
+    await pb.collection("members").authWithOTP(otpId, code);
+    pendingOtpId = null;
+    pendingOtpEmail = "";
+    if (statusEl) statusEl.textContent = "";
+    await syncOtpSessionAndRoute();
+  } catch (err) {
+    if (errorEl) errorEl.textContent = "Código inválido o vencido. Pide uno nuevo si hace falta.";
+    console.error(err);
+  } finally {
+    if (btnVerify) btnVerify.disabled = false;
   }
 });
 
@@ -2464,5 +2417,9 @@ document.getElementById("chat-send-form")?.addEventListener("submit", async (e) 
     console.error(err);
   }
 });
+
+if (!pb.authStore.isValid || !pb.authStore.model) {
+  showView("welcome");
+}
 
 routeUser();
